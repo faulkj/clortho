@@ -1,6 +1,6 @@
 /** Generate-key form strings. */
 export const generate = {
-   heading: 'Generate key',
+   cancelTitle: 'Close without generating',
    algorithm: 'Algorithm',
    submit: 'Generate',
    busy: 'Generating…',
@@ -35,7 +35,7 @@ export const keys = {
    importedFromTitle: 'Imported public key from {source} on {at}',
    oddAlg: 'Missing or unrecognized algorithm',
    noAlg: 'no alg',
-   created: ' · created {at} · owner',
+   created: 'created {at} · owner',
    requestSubject: 'Private key request: {set} / {kid}',
    requestTitle: 'Email {owner} to request the private key',
    leavesAt: ' · leaves JWKS {at}',

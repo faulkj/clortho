@@ -34,8 +34,6 @@ export const revoke = {
 
 /** Activity log strings. */
 export const activity = {
-   heading: 'Activity',
-   headingTitle: 'Show or hide the change history for this set',
    listLabel: 'Activity log',
    loading: 'Loading activity…',
    empty: 'No activity yet.',

@@ -1,7 +1,8 @@
 <template>
-   <div class="rounded-2xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10 p-4">
-      <h2 id="generate-heading" class="text-lg tracking-tight font-semibold">{{ t('generate.heading') }}</h2>
-      <form class="mt-3 flex flex-wrap items-end gap-3" aria-labelledby="generate-heading" @submit.prevent="run">
+   <div>
+      <form
+         class="flex flex-wrap items-end gap-3" :aria-label="t('setPage.generateButton')"
+         @submit.prevent="run" @keydown.esc="emit('cancel')">
          <fieldset class="text-sm">
             <legend>{{ t('generate.algorithm') }}</legend>
             <div class="mt-1 flex gap-1 rounded-xl border border-slate-300 p-1 dark:border-white/10">
@@ -29,6 +30,11 @@
             <Icon :name="busy ? 'lucide:loader-circle' : 'lucide:key-round'" :class="{ 'animate-spin': busy }" aria-hidden="true" />
             {{ t(busy ? 'generate.busy' : 'generate.submit') }}
          </button>
+         <button
+            type="button" :title="t('generate.cancelTitle')"
+            class="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-white/10" @click="emit('cancel')">
+            {{ t('common.cancel') }}
+         </button>
       </form>
       <Transition name="fade">
       <p v-if="error" role="alert" class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
@@ -36,16 +42,13 @@
       <Transition name="fade">
       <p v-if="unknown" role="alert" class="mt-2 text-sm text-amber-600 dark:text-amber-400">{{ t('generate.unknownOutcome') }}</p>
       </Transition>
-      <Transition name="pop">
-      <PrivateReveal v-if="result" :result="result" @dismiss="result = undefined" />
-      </Transition>
    </div>
 </template>
 
 <script setup lang="ts">
 import { GEN_ALGS } from '#shared/algorithms'
 
-const emit = defineEmits<{ done: [] }>()
+const emit = defineEmits<{ done: [result?: GenerateResponse], cancel: [] }>()
 
 const
    { setName, description } = defineProps<{ setName: string, description?: string }>(),
@@ -57,19 +60,18 @@ const
    busy = ref(false),
    error = ref(''),
    unknown = ref(false),
-   result = ref<GenerateResponse>(),
 
    run = async () => {
       busy.value = true
       error.value = ''
       unknown.value = false
       try {
-         result.value = await adminFetch<GenerateResponse>(`/api/admin/sets/${setName}/generate`, {
+         const result = await adminFetch<GenerateResponse>(`/api/admin/sets/${setName}/generate`, {
             method: 'POST',
             body: { alg: alg.value, description }
          })
          toast(t('keys.generated'), 'success')
-         emit('done')
+         emit('done', result)
       } catch (e) {
          const message = (e as Error).message
          message.includes('unknown outcome') ? unknown.value = true : error.value = message

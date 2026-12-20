@@ -16,8 +16,6 @@ export const importMsgs = {
    unknownAlg: 'unrecognized algorithm {alg}',
    algMismatch: 'alg does not match key type',
    weakRsa: 'RSA key under 2048 bits',
-   heading: 'Import keys',
-   headingTitle: 'Import public keys from a JWKS URL or pasted JSON',
    formLabel: 'Import public keys',
    urlLabel: 'JWKS URL',
    urlPlaceholder: 'example.com/.well-known/jwks.json',

@@ -1,9 +1,7 @@
 /** Delete-set dialog strings. */
 export const deleteSet = {
-   heading: 'Delete set',
    headingCopy: 'Delete your copy',
-   body: 'Removes the set and its JWKS URL immediately. Verifiers still using it will start rejecting tokens. The name becomes available again.',
-   bodyCopy: 'Rename your copy using the title above, or delete it here. Either way only your copy is affected, and the other is enabled again once it is the only one.',
+   bodyCopy: 'Rename your copy above, or delete it here. Either way only your copy is affected, and the other is enabled again once it is the only one.',
    confirmBefore: 'Type',
    confirmAfter: 'to confirm',
    submit: 'Delete set',
@@ -29,8 +27,6 @@ export const rename = {
    submit: 'Rename',
    busy: 'Renaming…',
    submitTitle: 'Rename (Enter)',
-   cancelTitle: 'Cancel (Esc)',
-   triggerTitle: 'Rename',
    renamed: 'Renamed to {name}'
 }
 

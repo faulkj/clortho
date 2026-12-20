@@ -10,7 +10,7 @@
       </div>
       <h1 class="text-xl font-semibold tracking-tight">{{ t('tokens.myTitle') }}</h1>
       <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ t('tokens.myIntro') }}</p>
-      <ApiTokens endpoint="/api/admin/tokens" open class="mt-8" />
+      <ApiTokens endpoint="/api/admin/tokens" class="mt-8" />
    </section>
 </template>
 

@@ -1,27 +1,27 @@
 <template>
-   <li
-      class="relative rounded-2xl border border-slate-200 bg-white/70 p-4 backdrop-blur has-[[role=dialog]]:z-20
-         dark:border-white/10 dark:bg-slate-900/60">
-      <div class="flex items-start gap-3">
+   <li class="relative px-4 py-3 has-[[role=dialog]]:z-20">
+      <div class="flex items-center gap-3">
          <KeyIdenticon :kid="k.jwk.kid" />
          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
+            <div class="flex min-w-0 items-center gap-2">
                <p class="truncate font-mono text-sm" :title="k.jwk.kid">{{ k.jwk.kid }}</p>
-               <span class="rounded-full px-2 py-0.5 text-xs ring-1" :class="pill[k.lifecycle]" :title="t(k.served ? 'keys.served' : 'keys.notServed')">
+               <span
+                  class="shrink-0 text-xs text-slate-600 dark:text-slate-300"
+                  :class="{ 'text-amber-600 dark:text-amber-400': oddAlg }"
+                  :title="oddAlg ? t('keys.oddAlg') : undefined">{{ k.jwk.alg ?? t('keys.noAlg') }}</span>
+               <span class="shrink-0 rounded-full px-2 py-0.5 text-xs ring-1" :class="pill[k.lifecycle]" :title="t(k.served ? 'keys.served' : 'keys.notServed')">
                   {{ t(stage[k.lifecycle]) }}
                </span>
                <span
-                  v-if="k.imported" class="rounded-full bg-sky-500/10 px-2 py-0.5 text-xs text-sky-600 ring-1 ring-sky-500/30 dark:text-sky-400"
+                  v-if="k.imported" class="shrink-0 rounded-full bg-sky-500/10 px-2 py-0.5 text-xs text-sky-600 ring-1 ring-sky-500/30 dark:text-sky-400"
                   :title="k.imported.source
                      ? t('keys.importedFromTitle', { source: k.imported.source, at: shortDate(k.imported.at) })
                      : t('keys.importedTitle', { at: shortDate(k.imported.at) })">
                   {{ t('keys.importedBadge') }}
                </span>
             </div>
-            <p class="mt-1 text-xs tabular-nums text-slate-500 dark:text-slate-400">
-               <span
-                  :class="{ 'text-amber-600 dark:text-amber-400': oddAlg }"
-                  :title="oddAlg ? t('keys.oddAlg') : undefined">{{ k.jwk.alg ?? t('keys.noAlg') }}</span>{{ t('keys.created', { at: shortDate(k.createdAt) }) }}
+            <p class="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+               {{ t('keys.created', { at: shortDate(k.createdAt) }) }}
                <a
                   v-if="!k.imported && k.owner.includes('@')"
                   class="underline decoration-dotted underline-offset-2 hover:text-indigo-600 dark:hover:text-indigo-400"

@@ -1,15 +1,6 @@
 <template>
-   <div class="rounded-lg text-sm">
+   <div class="text-sm">
       <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-         <span class="font-medium text-slate-600 dark:text-slate-300">{{ t('owner.label') }}</span>
-         <a
-            v-if="owner?.email" :href="`mailto:${owner.email}`" :title="t('owner.emailTitle', { email: owner.email })"
-            class="underline decoration-dotted underline-offset-2 hover:text-indigo-600 dark:hover:text-indigo-400">
-            {{ owner.name }}</a>
-         <span v-else>{{ owner?.name ?? t('common.none') }}</span>
-         <TransferOwner v-if="canManage" :set-name="setName" :owner="owner" :admins="admins" :keys="keys" @saved="emit('saved')" />
-      </div>
-      <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
          <span class="font-medium text-slate-600 dark:text-slate-300 h-5">{{ t('members.label') }}</span>
          <span v-if="!admins.length && !editing">{{ t('common.none') }}</span>
          <span v-for="a in editing ? [] : admins" :key="label(a)" class="rounded-full bg-slate-500/10 px-2 py-0.5 ring-1 ring-slate-500/30">{{ label(a) }}</span>

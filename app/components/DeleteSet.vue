@@ -1,12 +1,10 @@
 <template>
-   <div class="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4">
-      <h2 class="text-lg font-semibold tracking-tight text-rose-600 dark:text-rose-400">
-         {{ t(collision ? 'deleteSet.headingCopy' : 'deleteSet.heading') }}
-      </h2>
-      <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-         {{ t(collision ? 'deleteSet.bodyCopy' : 'deleteSet.body') }}
-      </p>
-      <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="run" @keydown.esc="cancel">
+   <div>
+      <template v-if="collision">
+         <h2 class="text-lg font-semibold tracking-tight text-rose-600 dark:text-rose-400">{{ t('deleteSet.headingCopy') }}</h2>
+         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ t('deleteSet.bodyCopy') }}</p>
+      </template>
+      <form class="flex flex-wrap items-end gap-3" :class="{ 'mt-3': collision }" @submit.prevent="run" @keydown.esc="cancel">
          <label class="text-sm">
             {{ t('deleteSet.confirmBefore') }} <span class="font-mono">{{ setName }}</span> {{ t('deleteSet.confirmAfter') }}
             <input

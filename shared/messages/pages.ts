@@ -26,13 +26,31 @@ export const setPage = {
    stay: 'Stay',
    stayTitle: 'Keep editing',
    newHint: 'New set: nothing is saved until the first key is generated.',
+   tabsLabel: 'Set sections',
+   tabKeys: 'Keys',
+   tabActivity: 'Activity',
+   tabSettings: 'Settings',
    keysHeading: 'Keys',
+   generateButton: 'Generate key',
+   generateButtonTitle: 'Generate a new key pair in this set',
+   importButton: 'Import',
+   importButtonTitle: 'Import public keys from a JWKS URL or pasted JSON',
    hideInactiveTitle: 'Hide retired and revoked keys',
    showInactiveTitle: 'Show retired and revoked keys',
    hideInactive: 'Hide {count} inactive',
    showInactive: 'Show {count} inactive',
    noActive: 'No active keys; all are retired or revoked.',
-   noKeys: 'No keys in this set yet.'
+   noKeys: 'No keys in this set yet.',
+   generalHeading: 'General',
+   generalBody: 'Rename this set. Its JWKS URL moves with the name.',
+   adminsHeading: 'Admins',
+   adminsBody: 'People who can manage keys, tokens, and settings for this set.',
+   ownerHeading: 'Owner',
+   ownerBody: 'The accountable owner of this set. Transfer it to hand over responsibility.',
+   tokensHeading: 'API tokens',
+   tokensBody: 'Tokens scoped to this set for automation and CI.',
+   dangerHeading: 'Danger zone',
+   dangerBody: 'Permanently delete this set and every key in it.'
 }
 
 /** Signed-out page strings. */

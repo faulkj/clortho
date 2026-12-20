@@ -1,17 +1,6 @@
 <template>
-   <div class="rounded-2xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10 p-4">
-      <h2><button
-         ref="trigger" :aria-expanded="open" :aria-controls="formId" :title="t('import.headingTitle')"
-         class="inline-flex items-center gap-1.5 text-lg font-semibold tracking-tight transition-colors duration-200
-            hover:text-indigo-600 dark:hover:text-indigo-400"
-         @click="open = !open">
-         <Icon :name="open ? 'lucide:chevron-down' : 'lucide:chevron-right'" aria-hidden="true" />
-         {{ t('import.heading') }}
-      </button></h2>
-      <Transition name="slide-y" @after-enter="urlEl?.focus()">
-      <form
-         v-if="open" :id="formId" class="mt-3 space-y-3" :aria-label="t('import.formLabel')"
-         @submit.prevent="run" @keydown.esc="cancel">
+   <div>
+      <form class="space-y-3" :aria-label="t('import.formLabel')" @submit.prevent="run" @keydown.esc="cancel">
          <label class="block text-sm">
             {{ t('import.urlLabel') }}
             <span
@@ -48,7 +37,6 @@
             </button>
          </div>
       </form>
-      </Transition>
       <Transition name="fade">
       <p v-if="error" :id="errorId" role="alert" class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
       <div v-else-if="result" role="status" class="mt-2 text-sm">
@@ -69,14 +57,11 @@
 </template>
 
 <script setup lang="ts">
-const emit = defineEmits<{ done: [] }>()
+const emit = defineEmits<{ done: [], cancel: [] }>()
 
 const
    { setName } = defineProps<{ setName: string }>(),
-   open = ref(false),
-   formId = useId(),
    errorId = useId(),
-   triggerEl = useTemplateRef<HTMLButtonElement>('trigger'),
    urlEl = useTemplateRef<HTMLInputElement>('urlInput'),
    url = ref(''),
    jwks = ref(''),
@@ -88,9 +73,8 @@ const
    { t } = useMsg(),
 
    cancel = () => {
-      open.value = false
       url.value = jwks.value = error.value = ''
-      triggerEl.value?.focus()
+      emit('cancel')
    },
 
    run = async () => {
@@ -114,5 +98,6 @@ const
       }
    }
 
+onMounted(() => urlEl.value?.focus())
 watch(url, v => /^\s*https?:\/\//i.test(v) && (url.value = v.replace(/^\s*https?:\/\//i, '')))
 </script>

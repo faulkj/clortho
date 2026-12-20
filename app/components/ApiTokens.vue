@@ -1,38 +1,18 @@
 <template>
-   <div class="rounded-2xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10 p-4">
-      <h2><button
-         ref="trigger" :aria-expanded="expanded" :aria-controls="panelId"
-         class="inline-flex items-center gap-1.5 text-lg font-semibold tracking-tight transition-colors duration-200
-            hover:text-indigo-600 dark:hover:text-indigo-400"
-         @click="expanded = !expanded">
-         <Icon :name="expanded ? 'lucide:chevron-down' : 'lucide:chevron-right'" aria-hidden="true" />
-         {{ t('tokens.title') }}
-      </button></h2>
-      <Transition name="slide-y">
-      <div v-if="expanded" :id="panelId" class="mt-3 space-y-4" @keydown.esc="close">
-         <ApiTokenForm :endpoint @created="created" />
-         <p v-if="error" role="alert" class="text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
-         <ApiTokenList v-else :tokens @revoke="revoke" />
-      </div>
-      </Transition>
+   <div class="space-y-4">
+      <ApiTokenForm :endpoint @created="created" />
+      <p v-if="error" role="alert" class="text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
+      <ApiTokenList v-else :tokens @revoke="revoke" />
    </div>
 </template>
 
 <script setup lang="ts">
 const
-   { endpoint, open = false } = defineProps<{ endpoint: string, open?: boolean }>(),
-   expanded = ref(open),
-   panelId = useId(),
-   triggerEl = useTemplateRef<HTMLButtonElement>('trigger'),
+   { endpoint } = defineProps<{ endpoint: string }>(),
    tokens = ref<ApiTokenView[]>([]),
    error = ref(''),
    { toast } = useToast(),
    { t } = useMsg(),
-
-   close = () => {
-      expanded.value = false
-      triggerEl.value?.focus()
-   },
 
    load = async () => {
       error.value = ''
@@ -55,5 +35,5 @@ const
       }
    }
 
-watch(expanded, v => v && load(), { immediate: true })
+onMounted(load)
 </script>
