@@ -1,6 +1,6 @@
 <template>
    <div class="space-y-4">
-      <ApiTokenForm :endpoint @created="created" />
+      <ApiTokenForm :endpoint :max-days @created="created" />
       <p v-if="error" role="alert" class="text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
       <ApiTokenList v-else :tokens @revoke="revoke" />
    </div>
@@ -10,6 +10,7 @@
 const
    { endpoint } = defineProps<{ endpoint: string }>(),
    tokens = ref<ApiTokenView[]>([]),
+   maxDays = ref<number | null>(null),
    error = ref(''),
    { toast } = useToast(),
    { t } = useMsg(),
@@ -17,7 +18,9 @@ const
    load = async () => {
       error.value = ''
       try {
-         tokens.value = (await adminFetch<{ tokens: ApiTokenView[] }>(endpoint)).tokens
+         const res = await adminFetch<ApiTokensResponse>(endpoint)
+         tokens.value = res.tokens
+         maxDays.value = res.maxDays
       } catch (e) {
          error.value = (e as Error).message
       }

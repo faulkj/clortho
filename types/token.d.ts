@@ -13,6 +13,8 @@ declare global {
 
    type ApiTokenView = Pick<ApiToken, 'id' | 'name' | 'createdBy' | 'createdAt' | 'expiresAt' | 'lastUsedAt'>
 
+   type ApiTokensResponse = { tokens: ApiTokenView[], maxDays: number | null }
+
    type TokenScope = { kind: 'set', set: string } | { kind: 'user' }
 
    type ParsedToken = { kind: 'set' | 'user', set?: string, id: string, secret: string }

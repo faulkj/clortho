@@ -10,8 +10,9 @@ export default defineEventHandler(async event => {
          return problem(event, 403, 'forbidden', msg('errors.forbidden'), msg('errors.forbiddenHint'))
       return {
          tokens: (doc.tokens ?? []).map(({ id, name, createdBy, createdAt, expiresAt, lastUsedAt }) =>
-            ({ id, name, createdBy, createdAt, expiresAt, lastUsedAt }))
-      }
+            ({ id, name, createdBy, createdAt, expiresAt, lastUsedAt })),
+         maxDays: tokenMaxDays()
+      } satisfies ApiTokensResponse
    } catch (e) {
       return repoProblem(event, e)
    }

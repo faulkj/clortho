@@ -3,6 +3,8 @@ export const tokens = {
    nameInvalid: 'Token name must be 1 to {max} characters',
    expiresInvalid: 'expiresAt must be an ISO 8601 timestamp',
    expiresPast: 'expiresAt must be in the future',
+   maxLifetime: 'Tokens must expire within {days} days',
+   expiresInDays: 'In {days} days',
    setCap: 'This set already has the maximum of {max} tokens',
    userCap: 'You already have the maximum of {max} tokens',
    notFound: 'Token not found',

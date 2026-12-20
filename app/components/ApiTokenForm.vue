@@ -12,8 +12,8 @@
             <select
                id="token-expiry" v-model="days"
                class="mt-1 block rounded-xl border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-white/10">
-               <option v-for="d in [30, 90, 180, 365]" :key="d" :value="d">{{ t(`tokens.expiry.d${d}` as MessageKey) }}</option>
-               <option :value="0">{{ t('tokens.expiry.never') }}</option>
+               <option v-for="d in options" :key="d" :value="d">{{ label(d) }}</option>
+               <option v-if="maxDays === null" :value="0">{{ t('tokens.expiry.never') }}</option>
             </select>
          </div>
          <button
@@ -52,7 +52,16 @@
 const emit = defineEmits<{ created: [name: string] }>()
 
 const
-   { endpoint } = defineProps<{ endpoint: string }>(),
+   { endpoint, maxDays = null } = defineProps<{ endpoint: string, maxDays?: number | null }>(),
+   PRESETS = [30, 90, 180, 365],
+   options = computed(() => {
+      const allowed = PRESETS.filter(d => maxDays === null || d <= maxDays)
+      return allowed.length ? allowed : [maxDays!]
+   }),
+   fallback = () => options.value.includes(180) ? 180 : options.value.at(-1)!,
+   label = (d: number) => PRESETS.includes(d)
+      ? t(`tokens.expiry.d${d}` as MessageKey)
+      : t('tokens.expiresInDays', { days: d }),
    name = ref(''),
    days = ref(180),
    secret = ref(''),
@@ -74,11 +83,13 @@ const
          secret.value = res.token
          emit('created', name.value.trim())
          name.value = ''
-         days.value = 180
+         days.value = fallback()
       } catch (e) {
          error.value = (e as Error).message
       } finally {
          busy.value = false
       }
    }
+
+watch(options, () => options.value.includes(days.value) || (days.value = fallback()), { immediate: true })
 </script>

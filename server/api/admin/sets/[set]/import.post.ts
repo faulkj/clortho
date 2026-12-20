@@ -12,7 +12,14 @@ export default defineEventHandler(async event => {
       if (existing && !canManageSet(principal, existing))
          return problem(event, 403, 'forbidden', msg('errors.forbidden'), msg('errors.forbiddenHint'))
 
-      const source = await loadSource(body)
+      const source = await loadSource(body).catch((e: { messageKey?: MessageKey, vars?: MessageVars }) => {
+         e.messageKey === 'import.blockedAddress' && log.warn('import blocked', {
+            set: valid.name,
+            host: URL.parse(body.url!)?.hostname,
+            actor: actorOf(event)
+         })
+         return { ok: false as const, reason: msg(e.messageKey ?? 'import.fetchFailed', e.vars) }
+      })
       if (!source.ok) return problem(event, 400, 'invalid-import', msg('import.unreadableSource'), source.reason)
 
       const
@@ -66,30 +73,19 @@ export default defineEventHandler(async event => {
    }
 })
 
-const
-   isLocal = (url: URL) => url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname),
-
-   loadSource = async (body: { jwks?: string | object, url?: string })
-      : Promise<{ ok: true, keys: unknown[] } | { ok: false, reason: string }> => {
-      let parsed: unknown, step: MessageKey = 'import.invalidJson'
-      try {
-         if (body.url) {
-            step = 'import.invalidUrl'
-            const url = new URL(body.url)
-            if (url.protocol !== 'https:' && !isLocal(url)) return { ok: false, reason: msg('import.httpsRequired') }
-            step = 'import.fetchFailed'
-            const res = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { accept: 'application/json' } })
-            if (!res.ok) return { ok: false, reason: msg('import.httpStatus', { status: res.status }) }
-            step = 'import.invalidJson'
-            parsed = await res.json()
-         } else parsed = typeof body.jwks === 'string' ? JSON.parse(body.jwks) : body.jwks
-      } catch {
-         return { ok: false, reason: msg(step) }
-      }
-      const doc = parsed as { keys?: unknown, kty?: unknown } | null
-      return Array.isArray(doc?.keys)
-         ? { ok: true, keys: doc.keys }
-         : typeof doc?.kty === 'string'
-            ? { ok: true, keys: [doc] }
-            : { ok: false, reason: msg('import.badShape') }
+const loadSource = async (body: { jwks?: string | object, url?: string })
+   : Promise<{ ok: true, keys: unknown[] } | { ok: false, reason: string }> => {
+   let parsed: unknown
+   if (body.url) parsed = await safeFetchJson(body.url)
+   else try {
+      parsed = typeof body.jwks === 'string' ? JSON.parse(body.jwks) : body.jwks
+   } catch {
+      return { ok: false, reason: msg('import.invalidJson') }
    }
+   const doc = parsed as { keys?: unknown, kty?: unknown } | null
+   return Array.isArray(doc?.keys)
+      ? { ok: true, keys: doc.keys }
+      : typeof doc?.kty === 'string'
+         ? { ok: true, keys: [doc] }
+         : { ok: false, reason: msg('import.badShape') }
+}

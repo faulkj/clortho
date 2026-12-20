@@ -8,8 +8,9 @@ export default defineEventHandler(async event => {
          tokens: (doc?.tokens ?? [])
             .filter(t => t.ownerId === me)
             .map(({ id, name, createdBy, createdAt, expiresAt, lastUsedAt }) =>
-               ({ id, name, createdBy, createdAt, expiresAt, lastUsedAt }))
-      }
+               ({ id, name, createdBy, createdAt, expiresAt, lastUsedAt })),
+         maxDays: tokenMaxDays()
+      } satisfies ApiTokensResponse
    } catch (e) {
       return repoProblem(event, e)
    }
