@@ -42,7 +42,8 @@ export const finishAuth = async (
    }
    if (!isAdmin(principal)) throw createError({ statusCode: 403, statusMessage: msg('auth.accessDenied') })
    const session = {
-      user: principal, authVersion: 2, authConfig: authConfigKey(config), expiresAt: Date.now() + 8 * 60 * 60 * 1000
+      user: principal, authVersion: 2, authConfig: authConfigKey(config), expiresAt: Date.now() + 8 * 60 * 60 * 1000,
+      lastSeen: Date.now()
    }
    if (Buffer.byteLength(JSON.stringify(session)) > 2400) throw new Error('Identity too large for cookie')
    await replaceUserSession(event, session, {

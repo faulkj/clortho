@@ -1,6 +1,7 @@
 <template>
    <main class="mx-auto mt-24 max-w-md rounded-2xl border border-slate-200 p-8 text-center dark:border-white/10">
       <h1 class="text-2xl font-semibold">{{ t('signedOut.heading') }}</h1>
+      <p v-if="idle" role="status" class="mt-2 font-medium">{{ t('errors.sessionIdle') }}</p>
       <p class="my-4 text-slate-500 dark:text-slate-400">
          {{ t('signedOut.body') }}
       </p>
@@ -11,5 +12,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: false })
 
-const { t } = useMsg()
+const
+   { t } = useMsg(),
+   idle = !!useRoute().query.idle
 </script>

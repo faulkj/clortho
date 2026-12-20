@@ -53,12 +53,20 @@ export default defineEventHandler(async event => {
    const
       config = authConfig(url),
       session = await getUserSession(event),
-      user = sessionPrincipal(session, config)
+      user = sessionPrincipal(session, config),
+      now = Date.now()
    if (!user)
       return isApi
          ? problem(event, 401, 'unauthorized', msg('errors.unauthorized'))
          : sendRedirect(event, '/auth/login')
+   if (idleExpired(session.lastSeen, now, idleMinutes())) {
+      await clearUserSession(event)
+      return isApi
+         ? problem(event, 401, 'session-idle', msg('errors.sessionIdle'))
+         : sendRedirect(event, '/auth/login')
+   }
    if (!isAdmin(user)) return problem(event, 403, 'forbidden', msg('errors.policyDenied'))
+   await touchSession(event, config, session, now)
    event.context.principal = user
 
    if (!isApi || !MUTATING.has(event.method)) return

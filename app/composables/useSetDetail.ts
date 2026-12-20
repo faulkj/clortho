@@ -6,11 +6,11 @@ export const useSetDetail = (setName: string) => {
       collision = ref(false),
       error = ref(''),
 
-      refresh = async () => {
+      refresh = async (background?: boolean) => {
          error.value = ''
          collision.value = false
          try {
-            detail.value = await adminFetch<SetDetailResponse>(`/api/admin/sets/${setName}`)
+            detail.value = await adminFetch<SetDetailResponse>(`/api/admin/sets/${setName}`, { background })
             exists.value = true
          } catch (e) {
             const { message, cause } = e as Error

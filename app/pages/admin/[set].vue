@@ -53,7 +53,7 @@ watch(detail, d => {
    clearTimeout(retireTimer.value)
    const next = Math.min(...(d?.keys ?? []).map(k => k.retireAt ? new Date(k.retireAt).getTime() : Infinity))
    next > Date.now() && Number.isFinite(next) &&
-      (retireTimer.value = setTimeout(async () => (await refresh(), Date.now() >= next && toast(t('keys.retiredNow'), 'info')), Math.min(next - Date.now() + 1000, 2 ** 31 - 1)))
+      (retireTimer.value = setTimeout(async () => (await refresh(true), Date.now() >= next && toast(t('keys.retiredNow'), 'info')), Math.min(next - Date.now() + 1000, 2 ** 31 - 1)))
 })
 onMounted(() => refresh())
 onUnmounted(() => clearTimeout(retireTimer.value))

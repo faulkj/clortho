@@ -125,6 +125,8 @@ but email/group claims are login-time snapshots: directory membership changes ca
 eight hours to affect access. Newly allowed Microsoft groups require signing in again.
 Sign-out clears the local session, not the provider's SSO session. Microsoft photos use Graph;
 Google/GitHub use supported provider photo hosts; OIDC/Okta use initials.
+Admin console sessions also end after `SESSION_IDLE_MINUTES` (default 30, `0`
+disables) of inactivity.
 
 **Upgrading an existing deployment:** configure an allowlist before rollout (Microsoft needs
 `ADMIN_GROUPS`). Existing sessions require signing in again. Keep `NUXT_APP_SECRET` stable.

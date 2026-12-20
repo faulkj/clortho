@@ -5,6 +5,7 @@ declare module '#auth-utils' {
       authVersion?: number
       authConfig?: string
       expiresAt?: number
+      lastSeen?: number
    }
 }
 
@@ -26,6 +27,7 @@ declare global {
       authVersion?: number
       authConfig?: string
       expiresAt?: number
+      lastSeen?: number
    }
 
    type AuthDiscovery = {
