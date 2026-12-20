@@ -120,13 +120,8 @@ endpoints on its origin.
 
 ### Who can administer keys
 
-**Empty allowlists deny everyone.** Any comma-separated rule can grant access.
-
-| Setting | Matching |
-|---|---|
-| `ADMIN_EMAILS` | Exact verified email addresses, case-insensitive |
-| `ADMIN_DOMAINS` | Exact verified email domains, case-insensitive; bare domains such as `example.com`, no wildcards or implicit subdomains |
-| `ADMIN_GROUPS` | Exact case-sensitive group identifiers |
+**Empty allowlists deny everyone.** A match in any of the
+[access allowlists](#access) grants access.
 
 **Microsoft** authorizes by group: set `ADMIN_GROUPS` to lowercase Entra group
 object GUIDs; transitive membership is checked through Graph. Graph mail/UPN are
@@ -139,9 +134,8 @@ OIDC/Okta need a `groups` array in userinfo for group rules, or boolean
 provider. Google uses verified email; GitHub fetches a verified email,
 preferring the primary. Neither supports group rules.
 
-`SYSADMIN_EMAILS` and `SYSADMIN_GROUPS` name system administrators who bypass
-per-set ownership. They match like the admin lists (no domain rule), are
-admitted without `ADMIN_*` entries, and should stay few.
+System administrators bypass per-set ownership and need no `ADMIN_*` entry.
+Only email and group rules can grant this role. Keep the list small.
 
 Each protected request rechecks the allowlists against email and group claims
 captured at sign-in. Membership changes can take up to the full eight-hour
@@ -203,13 +197,16 @@ Set these in `.env` locally or in host app settings in production.
 
 ### Access
 
+Separate entries in each allowlist with commas.
+
 | Name | Default | Purpose |
 |---|---|---|
-| `ADMIN_EMAILS` | empty | Verified emails; see [matching](#who-can-administer-keys) |
-| `ADMIN_DOMAINS` | empty | Verified email domains; see [matching](#who-can-administer-keys) |
-| `ADMIN_GROUPS` | empty | Group IDs; see [matching](#who-can-administer-keys) |
-| `SYSADMIN_EMAILS`, `SYSADMIN_GROUPS` | empty | Sysadmins; see [matching](#who-can-administer-keys) |
-| `TRUST_TENANT_EMAILS` | disabled | `1` or `true` lets email/domain rules match Microsoft directory email |
+| `ADMIN_EMAILS` | empty | Admin access by exact verified email address, case-insensitive |
+| `ADMIN_DOMAINS` | empty | Admin access by exact verified email domain, case-insensitive. Use bare domains like `example.com`, with no wildcards or implicit subdomains. |
+| `ADMIN_GROUPS` | empty | Admin access by exact group ID, case-sensitive |
+| `SYSADMIN_EMAILS` | empty | System administrator access by exact verified email address, case-insensitive |
+| `SYSADMIN_GROUPS` | empty | System administrator access by exact group ID, case-sensitive |
+| `TRUST_TENANT_EMAILS` | disabled | `1` or `true` lets email and domain rules match Microsoft Graph mail or UPN |
 
 ### Storage
 
@@ -242,6 +239,8 @@ Set these in `.env` locally or in host app settings in production.
 | Name | Default | Purpose |
 |---|---|---|
 | `NODE_ENV` | none | `production` exits on invalid config and disallows HTTP localhost imports |
+| `PORT` | `3000` | HTTP listening port for the built Node server |
+| `NITRO_PORT` | unset | Overrides `PORT` for the built Node server |
 
 ## Storage
 
@@ -281,7 +280,7 @@ after installation and stops after the build.
 
 | Setting | Recommendation |
 |---|---|
-| Startup | Enable Always On and use the final `node` command above. `NITRO_PORT` overrides `PORT`. |
+| Startup | Enable Always On and use the final `node` command above. |
 | [Sign-in](#sign-in-and-admin-access) | Leave Easy Auth off. Keep `NUXT_APP_SECRET` stable across restarts and instances to preserve sessions. |
 | Managed identity | Omit `COSMOS_KEY` and grant the identity the Cosmos DB Built-in Data Contributor role on the database. |
 | Health check | `/api/health` probes storage anonymously without caching. Success: 200 `{status:'ok',storage:'ok',ms}`. Failure: 503 `{status:'error',storage:'error'}`. |
