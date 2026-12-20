@@ -276,6 +276,21 @@ after installation and stops after the build.
 | Unknown or misconfigured provider, short session secret, all admin and sysadmin lists empty, or invalid HTTP(S) Cosmos endpoint | Log and exit 1 in production; log only elsewhere |
 | Invalid `LOG_LEVEL`, `TOKEN_MAX_DAYS`, `SESSION_IDLE_MINUTES`, or failed storage probe | Warn and continue |
 
+### Docker
+
+Set the required [authentication settings](#configuration) in `.env` before
+starting the container. Docker loads them at runtime.
+
+```sh
+docker build -t clortho .
+docker run --rm --env-file .env -p 127.0.0.1:3000:3000 \
+  -v clortho-data:/app/.data clortho
+```
+
+Clortho runs as a non-root user. The `clortho-data` volume preserves the
+default SQLite database when the container is removed. Check storage health
+at `http://127.0.0.1:3000/api/health`.
+
 ### Azure Linux App Service
 
 | Setting | Recommendation |
