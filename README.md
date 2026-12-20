@@ -7,95 +7,120 @@
 [![License: Kopimi](https://img.shields.io/badge/License-Kopimi-blue)](LICENSE.md)
 
 One Nuxt app serving public JWKS endpoints and an admin console for manual
-key lifecycle operations. Private keys are returned exactly once at generation and never
-persisted.
+key lifecycle operations. Private keys are returned exactly once at generation
+and never persisted.
 
 ## Contents
 
-- [Quick start](#quick-start)
-- [Sign-in and admin access](#sign-in-and-admin-access)
-  - [Who can administer keys](#who-can-administer-keys)
-- [Storage](#storage)
-- [Usage](#usage)
-  - [Serve keys to a verifier](#serve-keys-to-a-verifier)
-  - [Generate a key](#generate-a-key)
-  - [Retire a key](#retire-a-key-planned-rotation)
-  - [Revoke a key](#revoke-a-key-compromise)
-  - [Rename or delete a set](#rename-or-delete-a-set)
-  - [Handle an unknown outcome](#handle-an-unknown-outcome)
-- [Build and deployment](#build-and-deployment)
-  - [Azure Linux App Service](#azure-linux-app-service)
-  - [Staging verification](#staging-verification)
-- [Operational notes](#operational-notes)
-- [API tokens](#api-tokens)
-- [Logging](#logging)
-- [Theming](#theming)
-- [Customizing messages](#customizing-messages)
-- [Architecture](#architecture)
-- [License](#license)
+- **Get started:** [Quick start](#quick-start)
+- **Keys:** [Using the console](#using-the-console) ·
+  [Verifier endpoints](#verifier-endpoints)
+- **Access:** [Sign-in and admin access](#sign-in-and-admin-access) ·
+  [API tokens](#api-tokens)
+- **Hosting:** [Configuration](#configuration) · [Storage](#storage-1) ·
+  [Deployment](#deployment) · [Operations](#operations)
+- **Project:** [Customizing](#customizing) · [License](#license)
 
 ## Quick start
 
-Requires **Node.js 26 or newer**. The default setup uses Microsoft Entra sign-in and SQLite.
+Use **Node.js 26 or newer**. The defaults are Microsoft Entra ID and SQLite.
 
 ```sh
 npm install
 cp .env.example .env
 ```
 
-Before starting, fill in these values in `.env`:
-
-- `MICROSOFT_CLIENT_ID`, `MICROSOFT_TENANT_ID`, and `MICROSOFT_CLIENT_SECRET` from your app registration.
-- `ADMIN_GROUPS`: comma-separated Entra group **Object IDs**, not display names. Empty allowlists deny access.
-- `NUXT_APP_SECRET`: generate a value with `openssl rand -base64 32` and keep it stable.
-
-Register `http://localhost:3000/auth/microsoft` as a **Web** redirect URI and configure the
-Microsoft Graph delegated permission **`User.Read`**. It covers the signed-in user's profile,
-our group-membership check, and their photo; tenant consent policy may require admin approval.
+1. In your Entra app registration, add `http://localhost:3000/auth/microsoft`
+   as a **Web** redirect URI. Add the Microsoft Graph delegated permission
+   `User.Read` and get admin consent if your tenant requires it.
+2. Follow [Configuration](#configuration) to set the client ID, tenant ID and
+   client secret in `.env`. Set `ADMIN_GROUPS` to your group's **Object ID**.
+3. Generate `NUXT_APP_SECRET` with `openssl rand -base64 32` and save it in
+   `.env`. Keep it stable across restarts.
 
 ```sh
 npm run dev
 ```
 
-Open `http://localhost:3000/admin` and sign in with an account in an allowed group.
-For another provider or storage backend, use the configuration sections below.
+Open `http://localhost:3000/admin` and sign in with an account in that group.
+
+## Using the console
+
+A **set** groups public keys under a name with its own JWKS URL. Anyone who
+can open the set sees Keys at `/admin/{set}`. Only managers (owner, admins,
+sysadmins) see Activity (`/admin/{set}/activity`) and Settings
+(`/admin/{set}/settings`). Both are hidden for new sets and name collisions.
+On collision, rename and delete move to Keys. The Keys header opens inline
+Generate and Import panels for managers or new sets (Generate opens by default).
+
+| Task | Tab | What to do |
+|---|---|---|
+| Generate | Keys | Choose ES256 (P-256, default), RS256 (RSA 3072) or EdDSA (Ed25519), then Generate. The signed-in user owns the key. **Copy the private key immediately. It appears once and cannot be recovered.** |
+| Import | Keys | Use exactly one source: paste JSON (a JWKS or single JWK) or enter a URL. The first successful generation or nonempty import creates the set. |
+| Rotate | Keys | Follow the safe rotation checks below, then select Retire on the old key. Set a local deadline (UTC preview). You can cancel before the deadline. |
+| Revoke | Keys | For a compromised key, select Revoke. The **revoked** key disappears from the JWKS on the next origin read. |
+| Rename | Settings | In General, availability is checked as you type. Update verifiers because the JWKS URL changes. |
+| Transfer | Settings | In Owner, only the owner or a sysadmin can transfer ownership. The previous owner becomes an admin. |
+| Manage admins | Settings | In Admins, add up to 20 by user ID or email. |
+| Manage tokens | Settings | Use set [API tokens](#api-tokens) for automation. |
+| Delete | Settings | Type the set name in Danger zone. The tombstone remains, but the name becomes available again. |
+| View activity | Activity | Expand the latest 20 events to see up to 200 retained per set, newest first. Events are never public or readable by set tokens. |
+
+**Imports.** Only public fields are published. Keys with the Imported badge
+have no private half stored or shown. They can be retired or revoked like
+generated keys. Clortho keeps `kid` or uses the JWK thumbprint if absent.
+
+- Skipped: keys with private fields (`d`, `p`, `q`, `dp`, `dq`, `qi`, `k`),
+  unsupported types, invalid material or duplicate `kid`s.
+- Warnings only: missing or mismatched `alg`, RSA under 2048 bits. Clortho
+  infers missing `alg`: RSA to RS256, P-256/384/521 to ES256/384/512,
+  Ed25519 to EdDSA.
+- URLs: HTTPS only, no credentials or redirects, 10-second timeout, 256 KiB
+  maximum, JSON content type. Private and reserved IP ranges are blocked.
+  Outside production, HTTP is allowed to `localhost`, `127.0.0.1` and `[::1]`.
+
+**Safe rotation.** Confirm the replacement is published and visible, verifier
+caches have refreshed and the signer uses the new key. Keep the old key until
+last issuance + maximum token lifetime + clock skew. **Active** and **retiring**
+keys stay published. At the deadline the key is **retired** and leaves the JWKS.
+Retire and Revoke each allow an optional reason of up to 280 characters.
+
+**Outcome unknown:** the request may have succeeded. Refresh Keys and compare
+creation times and creators. Revoke any newly published key whose private half
+you never received. Never regenerate blindly.
+
+## Verifier endpoints
+
+Copy either URL from Keys. See [Configuration](#configuration) for settings.
+`GET /{set}/.well-known/jwks.json` is anonymous (CORS `*`), cacheable for up to
+300 seconds, less near retirement deadlines. Verifiers may trust revoked keys
+until caches expire. TTL does not bound propagation across instances.
+For issuer discovery (Azure API Management `validate-jwt`, .NET `Authority`),
+`GET /{set}/.well-known/openid-configuration` returns `issuer` and `jwks_uri`.
 
 ## Sign-in and admin access
 
-Set `AUTH_PROVIDER` to `microsoft` (default), `oidc`, `okta`, `google`, or `github`.
-`/auth/login` uses that provider; other provider routes are disabled. Configure credentials
-for only the selected provider in `.env` locally or environment settings in production.
-No source changes are needed to change providers or allowlists.
+`/auth/login` uses the [configured provider](#configuration). Other provider
+routes are disabled.
 
-Callback URLs and admin/logout same-origin checks use the incoming request URL; no origin
-setting is required. HTTPS is required except on `localhost`, `127.0.0.1`, or `[::1]`.
-Register the exact callback `{site-origin}/auth/{AUTH_PROVIDER}` with the provider.
+Callback URLs and same-origin checks use the incoming request URL. HTTPS is
+required except on `localhost`, `127.0.0.1`, or `[::1]`. Register the exact
+callback `{site-origin}/auth/{AUTH_PROVIDER}`, never a wildcard.
 
-Forwarded host/protocol headers are ignored. A reverse proxy must preserve the public `Host`
-and use HTTPS upstream (or TLS passthrough), unless a trusted server adapter supplies the
-external request URL. TLS termination with plain HTTP upstream is not supported for public
-hosts. Restrict accepted hosts at ingress and prevent direct backend access; OAuth callbacks
-must remain exact registered URLs, not wildcards.
+Forwarded host/protocol headers are ignored. A reverse proxy must preserve the
+public `Host` and use HTTPS upstream (or TLS passthrough), unless a trusted
+server adapter supplies the external request URL. Plain HTTP upstream is not
+supported for public hosts. Restrict accepted hosts at ingress and block direct
+backend access.
 
-| Provider | Required environment variables | Callback path |
-|---|---|---|
-| `microsoft` | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` | `/auth/microsoft` |
-| `oidc` | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_ISSUER` | `/auth/oidc` |
-| `okta` | `OKTA_CLIENT_ID`, `OKTA_CLIENT_SECRET`, `OKTA_ISSUER` | `/auth/okta` |
-| `google` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `/auth/google` |
-| `github` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | `/auth/github` |
-
-Microsoft requires a lowercase tenant GUID, not `common`, `organizations`, or a domain,
-and requests `User.Read`. OIDC/Okta issuers must be exact HTTPS URLs without trailing slashes,
-queries, or fragments. Discovery must return the same issuer, with authorization, token,
-and userinfo endpoints on that issuer's origin. OIDC/Okta/Google request `openid profile email`;
-`OIDC_SCOPES`, `OKTA_SCOPES`, and `GOOGLE_SCOPES` add whitespace-separated scopes.
-GitHub requests `read:user user:email`.
+Microsoft requests `User.Read`; GitHub requests `read:user user:email`.
+OIDC/Okta issuers cannot include trailing slashes, queries, or fragments.
+Discovery must return the same issuer, with authorization, token, and userinfo
+endpoints on its origin.
 
 ### Who can administer keys
 
-**Empty allowlists deny everyone, including Microsoft users.** Rules are comma-separated
-and combined with OR: matching any supported rule grants access.
+**Empty allowlists deny everyone.** Any comma-separated rule can grant access.
 
 | Setting | Matching |
 |---|---|
@@ -103,156 +128,41 @@ and combined with OR: matching any supported rule grants access.
 | `ADMIN_DOMAINS` | Exact verified email domains, case-insensitive; bare domains such as `example.com`, no wildcards or implicit subdomains |
 | `ADMIN_GROUPS` | Exact case-sensitive group identifiers |
 
-**Microsoft supports group authorization by default.** Set `ADMIN_GROUPS` to lowercase
-Entra group object GUIDs; transitive membership is checked through Graph. Graph mail/UPN
-fields are directory attributes, not verified-email claims, so by default `ADMIN_EMAILS` and
-`ADMIN_DOMAINS` cannot grant Microsoft access. Because sign-in is pinned to a single tenant,
-a deployment that trusts its own directory may set `TRUST_TENANT_EMAILS=1` to let email and
-domain rules match Entra mail/UPN. Tenant sign-in or app assignment alone never grants access.
+**Microsoft** authorizes by group: set `ADMIN_GROUPS` to lowercase Entra group
+object GUIDs; transitive membership is checked through Graph. Graph mail/UPN are
+directory attributes, not verified email, so email and domain rules only match
+them when `TRUST_TENANT_EMAILS` is enabled. Tenant sign-in or app assignment
+alone never grants access.
 
-OIDC/Okta require a `groups` array in userinfo for group rules, or boolean `email_verified: true`
-for email/domain rules. Configure these claims at the provider; requesting a scope alone
-does not supply them. Google uses verified email; GitHub fetches a verified email, preferring
-the primary address. Neither supports group rules.
+OIDC/Okta need a `groups` array in userinfo for group rules, or boolean
+`email_verified: true` for email/domain rules; configure these claims at the
+provider. Google uses verified email; GitHub fetches a verified email,
+preferring the primary. Neither supports group rules.
 
-`SYSADMIN_EMAILS` and `SYSADMIN_GROUPS` designate system administrators who bypass per-set
-ownership restrictions. Matching follows the same rules as the admin lists; there is
-deliberately no domain rule. Sysadmins are admitted implicitly and do not need `ADMIN_*`
-entries. Keep this list short.
+`SYSADMIN_EMAILS` and `SYSADMIN_GROUPS` name system administrators who bypass
+per-set ownership. They match like the admin lists (no domain rule), are
+admitted without `ADMIN_*` entries, and should stay few.
 
-Sessions expire after eight hours. Each protected request rechecks the configured allowlists,
-but email/group claims are login-time snapshots: directory membership changes can take up to
-eight hours to affect access. Newly allowed Microsoft groups require signing in again.
-Sign-out clears the local session, not the provider's SSO session. Microsoft photos use Graph;
-Google/GitHub use supported provider photo hosts; OIDC/Okta use initials.
-Admin console sessions also end after `SESSION_IDLE_MINUTES` (default 30, `0`
-disables) of inactivity.
-
-**Upgrading an existing deployment:** configure an allowlist before rollout (Microsoft needs
-`ADMIN_GROUPS`). Existing sessions require signing in again. Keep `NUXT_APP_SECRET` stable.
-Existing Microsoft key ownership is retained; changing providers does not transfer ownership.
-
-## Storage
-
-Without `COSMOS_ENDPOINT`, sets are stored in SQLite at `.data/clortho.sqlite`.
-Set `SQLITE_PATH` to change the location; keep that file on persistent storage for deployment.
-
-To use the Cosmos emulator, uncomment the `COSMOS_*` values in `.env`, then run:
-
-```sh
-docker compose -f docker-compose.emulator.yml up -d
-node scripts/provision.mjs
-```
-
-Provisioning creates the `jwks` database and `sets` container with partition key `/id`.
-For hosted Cosmos DB, set `COSMOS_ENDPOINT` and optionally `COSMOS_DATABASE` and
-`COSMOS_CONTAINER`. Use `COSMOS_KEY` for key authentication or omit it for managed identity
-in Azure, with a Cosmos data-plane role as described below.
-
-## Usage
-
-### Serve keys to a verifier
-
-Point verifiers at `GET /{set}/.well-known/jwks.json` (anonymous, CORS `*`, cacheable ≤300s;
-the cache window shrinks near retirement deadlines). Verifiers that resolve keys from an
-issuer (Azure API Management `validate-jwt`, .NET `Authority`) use
-`GET /{set}/.well-known/openid-configuration`, which returns `issuer` and `jwks_uri`.
-Both URLs are shown with copy buttons on the set's admin page.
-
-### Generate a key
-
-Open `/admin/{set}`, pick RS256 (RSA 3072), ES256 (P-256), or EdDSA (Ed25519), then Generate.
-The key is recorded as owned by the signed-in user. **Copy the private key immediately:**
-it is shown once and cannot be recovered. First generation creates the set.
-
-### Retire a key (planned rotation)
-
-Confirm the replacement key is published and visible, verifier caches have refreshed, and
-the signer has cut over. Then Retire and enter a future UTC timestamp covering last old-key
-issuance + max token lifetime + clock skew. The key stays in the JWKS until that deadline.
-
-### Revoke a key (compromise)
-
-Revoke removes it from the JWKS at the next origin read. Verifiers holding cached JWKS may
-trust it until their caches expire; cache TTL does not bound total propagation across instances.
-
-### Rename or delete a set
-
-Click the pencil next to the set name to rename it; the name is checked for availability as
-you type. The JWKS URL moves with the name, so update verifiers. Delete is at the bottom of
-the set page and requires typing the name. Deleted sets are kept as tombstones and their
-names become available again.
-
-### Handle an unknown outcome
-
-If the UI says "outcome unknown", the request may or may not have completed. Refresh the
-key list and reconcile by creation time and creator. If a key was published whose private
-half you never received, revoke it. Never regenerate blindly.
-
-## Build and deployment
-
-```sh
-npx vue-tsc --noEmit -p .nuxt/tsconfig.json
-npx vue-tsc --noEmit -p .nuxt/tsconfig.server.json
-npm run build
-node .output/server/index.mjs
-```
-
-Set production environment variables in the host's configuration, including provider
-credentials, an admin allowlist, and `NUXT_APP_SECRET`. Register the production OAuth callback
-and verify the [request URL and proxy requirements](#sign-in-and-admin-access).
-
-### Azure Linux App Service
-
-- Start command: `node .output/server/index.mjs`. `NITRO_PORT` overrides `PORT`.
-- Sign-in is handled by the app, not Easy Auth. Configure the provider, callback, and
-  administrator allowlists described above.
-- App Settings: see `.env.example`. `NUXT_APP_SECRET` must be stable across restarts and
-  instances or sessions are lost. Omit `COSMOS_KEY` to use managed identity; grant the
-  identity a Cosmos data-plane role (Data Contributor) on the database. Provision the `jwks`
-  database and `sets` container (PK `/id`) via IaC before first start.
-- Health check path: `/api/health` (checks storage; 200 when healthy, 503 when
-  storage fails). Enable Always On. Verify the proxy exposes the public HTTPS
-  request URL as described above.
-
-### Staging verification
-
-1. Sign in, including a guest account if applicable; confirm the account menu shows the
-  right name and user ID. Verify allowed and denied accounts, and that empty allowlists deny access.
-2. Inspect the session cookie attributes (`HttpOnly`, `Secure`, `SameSite`). Replay an
-   authenticated POST with correct/foreign/absent Origin; foreign and absent must get 403.
-3. Anonymous JWKS fetch works, admin API without a session → 401, admin page → sign-in redirect.
-
-## Operational notes
-
-- **Backup/restore risk**: restoring an old Cosmos document can republish a revoked key.
-  Review key state after any restore; revoke anything that should not have returned.
-- **Capacity**: 100 keys per set, 1 MiB document cap. Writes are rejected, never trimmed.
-- **Concurrency**: all mutations are etag-conditional; a concurrent change surfaces as 409
-  "modified concurrently; refresh and retry". Admin, owner and key writes
-  reread and retry once on conflict; other mutations surface the 409.
-- Set names: lowercase, 1-64 chars, `a-z0-9-`, no reserved names (`admin`, `api`, `index`) or `_`/`.`/`nuxt` prefixes. A deleted or renamed-away name can be reused, and
-  verifiers still pointed at it will then trust the new set's keys.
-- **Name collisions (Cosmos)**: two admins creating the same name at the same moment can both
-  succeed. The set is then disabled (JWKS returns 409) and both creators are told who they
-  collided with; either can rename or delete their copy to resolve it.
+Each protected request rechecks the allowlists against email and group claims
+captured at sign-in. Membership changes can take up to the full eight-hour
+session lifetime to apply. Sign-out clears only the local session, not provider
+SSO. Changing providers does not transfer key ownership.
 
 ## API tokens
 
-- **Set tokens** (`clts_...`) are created on the set page by its owner or
-  admins. They can only read that set and generate, import, retire, or revoke
-  its keys. They stop working when their creator can no longer manage the
-  set.
-- **Personal tokens** (`cltu_...`) are created under profile menu > "My API
-  tokens" and act as you.
+- **Set tokens** (`clts_...`), created in set Settings by its owner or admins,
+  can read that set and generate, import, retire, or revoke its keys. Limit 20
+  per set.
+- **Personal tokens** (`cltu_...`), created under profile menu > "My API
+  tokens", act as you. Limit 10 per user.
 
-Every token request re-checks the token's creator against the `ADMIN_*` and
-`SYSADMIN_*` allowlists, using the creator's most recent sign-in. Group
-membership is only as fresh as that sign-in.
+Expired tokens count toward the limits until removed. Every request re-checks
+the creator against the allowlists using their latest sign-in; set tokens also
+stop when the creator can no longer manage the set. Tokens cannot list, create,
+or revoke tokens.
 
-Expiry defaults to 180 days; Never is available. A token is shown once and can
-be revoked at any time.
-Tokens cannot create other tokens.
+The console defaults to 180 days and offers Never only without a
+[lifetime cap](#configuration). You see tokens once and can revoke them anytime.
 
 Send `Authorization: Bearer <token>`. Bearer requests skip the Origin check,
 but POSTs still need `Content-Type: application/json`.
@@ -272,15 +182,152 @@ curl -H "$AUTH" -H "$JSON" -d '{}' $BASE/keys/<kid>/revoke
 The generate response contains the private key (`privateJwk`, `privatePkcs8`),
 so pipe it straight to secure storage.
 
-## Logging
+## Configuration
 
-`LOG_LEVEL`: `debug`, `info`, `warn`, or `error` (default `info`).
+Set these in `.env` locally or in host app settings in production.
 
-Every request gets an `x-request-id` (a valid incoming header is reused,
-otherwise one is generated), echoed on the response and included on audit log
-lines.
+### Auth
 
-To ship entries elsewhere, add `server/plugins/log-sink.ts`:
+| Name | Default | Purpose |
+|---|---|---|
+| `AUTH_PROVIDER` | `microsoft` | `microsoft`, `oidc`, `okta`, `google`, or `github` |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | unset | App ID and secret; required when selected |
+| `MICROSOFT_TENANT_ID` | unset | Lowercase tenant GUID; required when selected |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | unset | App ID and secret; required when selected |
+| `OIDC_ISSUER` | unset | Exact HTTPS issuer; required when selected |
+| `OKTA_CLIENT_ID`, `OKTA_CLIENT_SECRET` | unset | App ID and secret; required when selected |
+| `OKTA_ISSUER` | unset | Exact HTTPS issuer; required when selected |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | App ID and secret; required when selected |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | unset | App ID and secret; required when selected |
+| `OIDC_SCOPES`, `OKTA_SCOPES`, `GOOGLE_SCOPES` | empty | Whitespace-separated scopes added to `openid profile email` |
+
+### Access
+
+| Name | Default | Purpose |
+|---|---|---|
+| `ADMIN_EMAILS` | empty | Verified emails; see [matching](#who-can-administer-keys) |
+| `ADMIN_DOMAINS` | empty | Verified email domains; see [matching](#who-can-administer-keys) |
+| `ADMIN_GROUPS` | empty | Group IDs; see [matching](#who-can-administer-keys) |
+| `SYSADMIN_EMAILS`, `SYSADMIN_GROUPS` | empty | Sysadmins; see [matching](#who-can-administer-keys) |
+| `TRUST_TENANT_EMAILS` | disabled | `1` or `true` lets email/domain rules match Microsoft directory email |
+
+### Storage
+
+| Name | Default | Purpose |
+|---|---|---|
+| `STORAGE_DRIVER` | `cosmos` if `COSMOS_ENDPOINT` is set, else `sqlite` | Explicit backend override |
+| `SQLITE_PATH` | `.data/clortho.sqlite` | SQLite file location |
+| `COSMOS_ENDPOINT` | unset | Cosmos endpoint; also selects the Cosmos backend |
+| `COSMOS_KEY` | unset (uses `DefaultAzureCredential`) | Cosmos key |
+| `COSMOS_DATABASE` | `jwks` | Database name |
+| `COSMOS_CONTAINER` | `sets` | Container name |
+
+### Sessions and tokens
+
+| Name | Default | Purpose |
+|---|---|---|
+| `NUXT_APP_SECRET` | none | Session secret, at least 32 characters; keep stable |
+| `SESSION_IDLE_MINUTES` | `30` | Console idle timeout; `0` disables |
+| `TOKEN_MAX_DAYS` | uncapped | Maximum API token lifetime in whole days; blank or `0` uncaps |
+
+### Logging and messages
+
+| Name | Default | Purpose |
+|---|---|---|
+| `LOG_LEVEL` | `info` | Minimum level: `debug`, `info`, `warn`, or `error` |
+| `MESSAGES_FILE` | unset (bundled text) | JSON file of UI text overrides |
+
+### Server
+
+| Name | Default | Purpose |
+|---|---|---|
+| `NODE_ENV` | none | `production` exits on invalid config and disallows HTTP localhost imports |
+
+## Storage
+
+Keep SQLite on persistent storage. For the Cosmos emulator, uncomment the
+`COSMOS_*` values in `.env`, then run:
+
+```sh
+docker compose -f docker-compose.emulator.yml up -d
+node scripts/provision.mjs
+```
+
+The script creates the [configured](#configuration) database and container
+with partition key `/id`. In Azure, provision both via IaC before first start.
+
+## Deployment
+
+Check, build, and start with Node 26:
+
+```sh
+npm ci
+npm test
+npx vue-tsc --noEmit -p .nuxt/tsconfig.json
+npx vue-tsc --noEmit -p .nuxt/tsconfig.server.json
+npm run build
+node .output/server/index.mjs
+```
+
+[CI](.github/workflows/ci.yml) adds `npm audit --omit=dev --audit-level=high`
+after installation and stops after the build.
+
+| [Configuration](#configuration) or storage issue | Startup behavior |
+|---|---|
+| Unknown or misconfigured provider, short session secret, all admin and sysadmin lists empty, or invalid HTTP(S) Cosmos endpoint | Log and exit 1 in production; log only elsewhere |
+| Invalid `LOG_LEVEL`, `TOKEN_MAX_DAYS`, `SESSION_IDLE_MINUTES`, or failed storage probe | Warn and continue |
+
+### Azure Linux App Service
+
+| Setting | Recommendation |
+|---|---|
+| Startup | Enable Always On and use the final `node` command above. `NITRO_PORT` overrides `PORT`. |
+| [Sign-in](#sign-in-and-admin-access) | Leave Easy Auth off. Keep `NUXT_APP_SECRET` stable across restarts and instances to preserve sessions. |
+| Managed identity | Omit `COSMOS_KEY` and grant the identity the Cosmos DB Built-in Data Contributor role on the database. |
+| Health check | `/api/health` probes storage anonymously without caching. Success: 200 `{status:'ok',storage:'ok',ms}`. Failure: 503 `{status:'error',storage:'error'}`. |
+
+### Staging verification
+
+1. Sign in, including a guest account if applicable. Confirm the account menu
+   shows the right name and user ID, allowed and denied accounts behave, and
+   empty allowlists deny access.
+2. Inspect the session cookie attributes (`HttpOnly`, `Secure`, `SameSite`).
+   Replay an authenticated POST with a correct, foreign, and absent Origin;
+   foreign and absent must get 403.
+3. An anonymous JWKS fetch works, the admin API without a session returns 401,
+   and an admin page redirects to sign-in.
+
+## Operations
+
+Each set occupies one document with a generated `id`, a `setName` and an array
+of public keys. Deleting a set marks it with `deletedAt` instead of removing it.
+
+- **Restores:** An old Cosmos backup can republish revoked keys. After any
+  restore, review key states and revoke any keys that should no longer appear.
+- **Capacity:** Each set can hold up to 100 keys and must serialize to less than
+  1 MiB. Clortho rejects writes that exceed either limit rather than trimming.
+- **Concurrency:** All mutations check `_etag`. On a conflict (412 in Cosmos),
+  Clortho rereads the set and retries once for membership changes, ownership
+  transfers and generate/import merges. If the retry conflicts, or for any
+  other mutation that conflicts, the API returns 409. Refresh and retry.
+- **Set names:** Use 1 to 64 lowercase letters (`a-z`), digits or hyphens.
+  Clortho reserves `admin`, `api`, `index` and the prefixes `_`, `.` and `nuxt`.
+  After a rename or deletion, the old name is available again. If someone
+  reuses it, verifiers still pointing at the old URL trust the new set's keys.
+- **Cosmos collisions:** Two admins can both create the same name concurrently.
+  Clortho disables the set (JWKS returns 409) and identifies each creator to
+  the other. Either can rename or delete their copy to resolve the conflict.
+
+### Logging
+
+Warnings and errors go to stderr, all other entries to stdout.
+
+Every request gets an `x-request-id`. An incoming header matching
+`^[\w.:-]{1,64}$` is reused, otherwise a UUID is generated. The ID is echoed
+on the response and included in mutation audit logs.
+
+Each emitted entry also fires the Nitro `clortho:log` hook; sink failures are
+swallowed. To ship entries elsewhere, add `server/plugins/log-sink.ts`:
 
 ```ts
 export default defineNitroPlugin(nitroApp => {
@@ -291,7 +338,9 @@ export default defineNitroPlugin(nitroApp => {
 })
 ```
 
-## Theming
+## Customizing
+
+### Theming
 
 All look-and-feel lives in two files.
 
@@ -313,7 +362,8 @@ All look-and-feel lives in two files.
 | `$page` | Page background and glows, each a `(light, dark)` pair |
 | `$font-body` | Body font stack |
 
-Every token is `!default`, so a stylesheet can override without editing the file:
+Every token is `!default`, so a stylesheet can override without editing the
+file:
 
 ```scss
 @use 'tokens' with (
@@ -321,23 +371,23 @@ Every token is `!default`, so a stylesheet can override without editing the file
 );
 ```
 
-A replaced scale must define all eleven steps (50, 100 to 900, 950); a missing step leaves its
-variable undefined. Tokens also compile to CSS custom properties (`--base-500`, `--accent-500`, `--page-bg`,
-`--font-body`), so a plain CSS file loaded after `main.scss` can re-skin at runtime.
-Components use Tailwind's `slate`/`indigo`/`violet` classes, which `_tailwind.scss` maps onto
-these tokens. Dark mode follows the `.dark` class set by the theme slider.
+A replaced scale must define all eleven steps (50, 100 to 900, 950). Tokens
+also compile to CSS custom properties (`--base-500`, `--accent-500`,
+`--page-bg`, `--font-body`), so CSS loaded after `main.scss` can re-skin at
+runtime. Tailwind's `slate`/`indigo`/`violet` classes map onto these tokens via
+`_tailwind.scss`. Dark mode follows the `.dark` class set by the theme slider.
 
-To rebrand without touching this repo, add a [Nuxt layer](https://nuxt.com/docs/guide/going-further/layers)
-that extends it and supplies its own `app.config.ts` and CSS.
+To rebrand without touching this repo, add a
+[Nuxt layer](https://nuxt.com/docs/guide/going-further/layers) that supplies
+its own `app.config.ts` and CSS.
 
-## Customizing messages
+### Messages
 
-Default UI text lives in `shared/messages/`. To change it, point
-`MESSAGES_FILE` at a JSON file holding only the keys you want to override
-(see `messages.example.json`). The file is deep-merged over the defaults at
-startup and lives outside the source tree, so upgrades keep it. Text may use
-`{name}` placeholders. Restart the server to apply changes. A
-`messages.json` in the repo root is gitignored, so it is a safe local copy.
+Default UI text lives in `shared/messages/`. Point
+[`MESSAGES_FILE`](#configuration) at a JSON file holding only the keys to
+override (see `messages.example.json`). It is deep-merged over the defaults at
+startup, survives upgrades, and may use `{name}` placeholders. Restart to apply.
+A root `messages.json` is gitignored, so it is a safe local copy.
 
 With Docker Compose:
 
@@ -346,16 +396,6 @@ With Docker Compose:
     environment:
       MESSAGES_FILE: /config/messages.json
 ```
-
-## Architecture
-
-One document per set (generated `id`, PK `/id`, `setName` field) holding the public-key array.
-Delete sets `deletedAt` instead of removing the document. Storage is Cosmos DB or SQLite
-behind the same interface (`server/utils/repo.ts`). Optimistic concurrency via `_etag`
-(stale write → 412 → surfaced as 409). The public route
-filters by lifecycle at read time, computes a content ETag, and caps cache freshness at the
-nearest retirement deadline. Private material exists only in the generation response body
-and the client's local reveal state.
 
 ## License
 
