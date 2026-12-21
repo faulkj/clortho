@@ -260,7 +260,17 @@ with partition key `/id`. In Azure, provision both via IaC before first start.
 
 ## Deployment
 
-Check, build, and start with Node 26:
+Prebuilt releases install without the repo:
+
+```sh
+npm i -g clortho-jwks   # then run: clortho
+docker run ghcr.io/faulkj/clortho
+```
+
+Both are published from git tags by the
+[release workflow](.github/workflows/release.yml).
+
+Or check, build, and start from source with Node 26:
 
 ```sh
 npm ci
@@ -285,10 +295,12 @@ Set the required [authentication settings](#configuration) in `.env` before
 starting the container. Docker loads them at runtime.
 
 ```sh
-docker build -t clortho .
 docker run --rm --env-file .env -p 127.0.0.1:3000:3000 \
-  -v clortho-data:/app/.data clortho
+  -v clortho-data:/app/.data ghcr.io/faulkj/clortho
 ```
+
+Images are tagged `latest`, `1`, `1.0`, and `1.0.0` style from release tags,
+for amd64 and arm64. To build locally instead: `docker build -t clortho .`
 
 Clortho runs as a non-root user. The `clortho-data` volume preserves the
 default SQLite database when the container is removed. Check storage health
