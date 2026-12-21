@@ -52,10 +52,12 @@ jobs:
       - name: Stage package
         run: |
           mkdir -p stage/bin
-          cp npm/package.json README.md LICENSE.md stage/
-          cp npm/clortho.mjs stage/bin/
+          cp README.md LICENSE.md stage/
           cp -r .output stage/dist
-          cd stage
-          npm version --no-git-tag-version "${GITHUB_REF_NAME#v}"
+          jq --arg version "${GITHUB_REF_NAME#v}" '{
+            name: "clortho-jwks", $version, description, keywords, author, license,
+            type, repository, homepage, bugs, engines, bin: {clortho: "bin/clortho.mjs"}
+          }' package.json > stage/package.json
+          printf '%s\n' '#!/usr/bin/env node' 'import "../dist/server/index.mjs";' > stage/bin/clortho.mjs
       - run: npm publish --provenance --access public
         working-directory: stage
