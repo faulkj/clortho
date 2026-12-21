@@ -1,5 +1,6 @@
 {
    "name": "clortho-jwks",
+   "version": "1.0.0",
    "description": "Public JWKS endpoint server with an admin console for generating, retiring, and revoking signing keys.",
    "keywords": [
       "jwks",
