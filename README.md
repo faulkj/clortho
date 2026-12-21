@@ -176,6 +176,9 @@ curl -H "$AUTH" -H "$JSON" -d '{}' $BASE/keys/<kid>/revoke
 The generate response contains the private key (`privateJwk`, `privatePkcs8`),
 so pipe it straight to secure storage.
 
+An OpenAPI 3.1 description of the bearer-accessible and public routes is
+served at [`/openapi.json`](public/openapi.json).
+
 ## Configuration
 
 Set these in `.env` locally or in host app settings in production.

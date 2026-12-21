@@ -1,0 +1,430 @@
+{
+   "openapi": "3.1.0",
+   "info": {
+      "title": "Clortho",
+      "version": "1.0.0",
+      "description": "Public JWKS endpoints and an admin console for generating, retiring, and revoking signing keys."
+   },
+   "servers": [{ "url": "/" }],
+   "paths": {
+      "/api/admin/sets/{set}": {
+         "parameters": [{ "$ref": "#/components/parameters/set" }],
+         "get": {
+            "summary": "Get set detail",
+            "security": [{ "bearerToken": [] }],
+            "responses": {
+               "200": {
+                  "description": "Set detail.",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "setName": { "type": "string" },
+                              "description": { "type": "string" },
+                              "keys": { "type": "array", "items": { "$ref": "#/components/schemas/KeyEntry" } },
+                              "owner": { "type": "object" },
+                              "admins": { "type": "array" },
+                              "canManage": { "type": "boolean" }
+                           }
+                        }
+                     }
+                  }
+               },
+               "400": { "$ref": "#/components/responses/BadRequest", "description": "invalid-set-name" },
+               "401": { "$ref": "#/components/responses/Unauthorized" },
+               "403": { "$ref": "#/components/responses/Forbidden" },
+               "404": { "$ref": "#/components/responses/NotFound" },
+               "429": { "$ref": "#/components/responses/RateLimited" },
+               "503": { "$ref": "#/components/responses/StorageUnavailable" }
+            }
+         }
+      },
+      "/api/admin/sets/{set}/generate": {
+         "parameters": [{ "$ref": "#/components/parameters/set" }],
+         "post": {
+            "summary": "Generate a key",
+            "security": [{ "bearerToken": [] }],
+            "requestBody": {
+               "required": true,
+               "content": {
+                  "application/json": {
+                     "schema": {
+                        "type": "object",
+                        "properties": {
+                           "alg": { "type": "string", "enum": ["RS256", "ES256", "EdDSA"], "default": "RS256" },
+                           "description": { "type": "string" }
+                        }
+                     }
+                  }
+               }
+            },
+            "responses": {
+               "200": {
+                  "description": "Generated key pair. Private material is returned once.",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "kid": { "type": "string" },
+                              "publicJwk": { "$ref": "#/components/schemas/PublicJwk" },
+                              "privateJwk": { "type": "object" },
+                              "privatePkcs8": { "type": "string" }
+                           }
+                        }
+                     }
+                  }
+               },
+               "400": { "$ref": "#/components/responses/BadRequest", "description": "invalid-alg, invalid-description, or invalid-set-name" },
+               "401": { "$ref": "#/components/responses/Unauthorized" },
+               "403": { "$ref": "#/components/responses/Forbidden" },
+               "409": { "$ref": "#/components/responses/Conflict", "description": "capacity, name-taken, or conflict" },
+               "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+               "429": { "$ref": "#/components/responses/RateLimited" },
+               "503": { "$ref": "#/components/responses/StorageUnavailable" }
+            }
+         }
+      },
+      "/api/admin/sets/{set}/import": {
+         "parameters": [{ "$ref": "#/components/parameters/set" }],
+         "post": {
+            "summary": "Import public keys",
+            "description": "Send exactly one of `jwks` or `url`.",
+            "security": [{ "bearerToken": [] }],
+            "requestBody": {
+               "required": true,
+               "content": {
+                  "application/json": {
+                     "schema": {
+                        "oneOf": [
+                           {
+                              "type": "object",
+                              "required": ["jwks"],
+                              "properties": {
+                                 "jwks": {
+                                    "description": "A JWKS document or single JWK.",
+                                    "oneOf": [{ "type": "string" }, { "type": "object" }]
+                                 }
+                              }
+                           },
+                           {
+                              "type": "object",
+                              "required": ["url"],
+                              "properties": { "url": { "type": "string", "format": "uri", "pattern": "^https://" } }
+                           }
+                        ]
+                     }
+                  }
+               }
+            },
+            "responses": {
+               "200": {
+                  "description": "Import result.",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "imported": { "type": "array", "items": { "type": "string" } },
+                              "skipped": { "$ref": "#/components/schemas/ImportNotes" },
+                              "warnings": { "$ref": "#/components/schemas/ImportNotes" }
+                           }
+                        }
+                     }
+                  }
+               },
+               "400": { "$ref": "#/components/responses/BadRequest", "description": "invalid-import" },
+               "401": { "$ref": "#/components/responses/Unauthorized" },
+               "403": { "$ref": "#/components/responses/Forbidden" },
+               "409": { "$ref": "#/components/responses/Conflict" },
+               "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+               "429": { "$ref": "#/components/responses/RateLimited" },
+               "503": { "$ref": "#/components/responses/StorageUnavailable" }
+            }
+         }
+      },
+      "/api/admin/sets/{set}/keys/{kid}/retire": {
+         "parameters": [{ "$ref": "#/components/parameters/set" }, { "$ref": "#/components/parameters/kid" }],
+         "post": {
+            "summary": "Retire or schedule retirement",
+            "security": [{ "bearerToken": [] }],
+            "requestBody": {
+               "required": true,
+               "content": {
+                  "application/json": {
+                     "schema": {
+                        "type": "object",
+                        "properties": {
+                           "retireAt": { "type": "string", "format": "date-time", "description": "Future ISO 8601 instant; omitted = retire now." },
+                           "reason": { "type": "string" }
+                        }
+                     }
+                  }
+               }
+            },
+            "responses": {
+               "200": { "$ref": "#/components/responses/KeyMutation" },
+               "400": { "$ref": "#/components/responses/BadRequest", "description": "invalid-retire-at or invalid-reason" },
+               "401": { "$ref": "#/components/responses/Unauthorized" },
+               "403": { "$ref": "#/components/responses/Forbidden" },
+               "404": { "$ref": "#/components/responses/NotFound" },
+               "409": { "$ref": "#/components/responses/Conflict", "description": "invalid-transition" },
+               "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+               "429": { "$ref": "#/components/responses/RateLimited" },
+               "503": { "$ref": "#/components/responses/StorageUnavailable" }
+            }
+         },
+         "delete": {
+            "summary": "Cancel scheduled retirement",
+            "description": "No body, but content-type application/json is still required.",
+            "security": [{ "bearerToken": [] }],
+            "responses": {
+               "200": { "$ref": "#/components/responses/KeyMutation" },
+               "400": { "$ref": "#/components/responses/BadRequest" },
+               "401": { "$ref": "#/components/responses/Unauthorized" },
+               "403": { "$ref": "#/components/responses/Forbidden" },
+               "404": { "$ref": "#/components/responses/NotFound" },
+               "409": { "$ref": "#/components/responses/Conflict", "description": "invalid-transition" },
+               "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+               "429": { "$ref": "#/components/responses/RateLimited" },
+               "503": { "$ref": "#/components/responses/StorageUnavailable" }
+            }
+         }
+      },
+      "/api/admin/sets/{set}/keys/{kid}/revoke": {
+         "parameters": [{ "$ref": "#/components/parameters/set" }, { "$ref": "#/components/parameters/kid" }],
+         "post": {
+            "summary": "Revoke a key",
+            "security": [{ "bearerToken": [] }],
+            "requestBody": {
+               "required": true,
+               "content": {
+                  "application/json": {
+                     "schema": { "type": "object", "properties": { "reason": { "type": "string" } } }
+                  }
+               }
+            },
+            "responses": {
+               "200": { "$ref": "#/components/responses/KeyMutation" },
+               "400": { "$ref": "#/components/responses/BadRequest", "description": "invalid-reason" },
+               "401": { "$ref": "#/components/responses/Unauthorized" },
+               "403": { "$ref": "#/components/responses/Forbidden" },
+               "404": { "$ref": "#/components/responses/NotFound" },
+               "409": { "$ref": "#/components/responses/Conflict", "description": "invalid-transition" },
+               "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+               "429": { "$ref": "#/components/responses/RateLimited" },
+               "503": { "$ref": "#/components/responses/StorageUnavailable" }
+            }
+         }
+      },
+      "/{set}/.well-known/jwks.json": {
+         "parameters": [{ "$ref": "#/components/parameters/set" }],
+         "get": {
+            "summary": "Public JWKS",
+            "description": "CORS `*`. A valid but unknown set returns 200 with empty `keys`. Returns 304 when If-None-Match matches the ETag.",
+            "responses": {
+               "200": {
+                  "description": "Public keys.",
+                  "headers": { "ETag": { "schema": { "type": "string" } } },
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "keys": { "type": "array", "items": { "$ref": "#/components/schemas/PublicJwk" } }
+                           }
+                        }
+                     }
+                  }
+               },
+               "304": { "description": "Not modified." },
+               "404": { "$ref": "#/components/responses/NotFound", "description": "unknown-set (invalid name only)" },
+               "409": { "$ref": "#/components/responses/Conflict", "description": "name-collision" },
+               "503": { "$ref": "#/components/responses/StorageUnavailable" }
+            }
+         }
+      },
+      "/{set}/.well-known/openid-configuration": {
+         "parameters": [{ "$ref": "#/components/parameters/set" }],
+         "get": {
+            "summary": "OpenID discovery document",
+            "responses": {
+               "200": {
+                  "description": "Discovery metadata.",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "issuer": { "type": "string" },
+                              "jwks_uri": { "type": "string" },
+                              "id_token_signing_alg_values_supported": { "type": "array", "items": { "type": "string" } }
+                           }
+                        }
+                     }
+                  }
+               },
+               "404": { "$ref": "#/components/responses/NotFound", "description": "unknown-set" }
+            }
+         }
+      },
+      "/api/health": {
+         "get": {
+            "summary": "Health check",
+            "responses": {
+               "200": {
+                  "description": "Healthy.",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "status": { "const": "ok" },
+                              "storage": { "const": "ok" },
+                              "ms": { "type": "number" }
+                           }
+                        }
+                     }
+                  }
+               },
+               "503": {
+                  "description": "Storage unreachable.",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "status": { "const": "error" },
+                              "storage": { "const": "error" }
+                           }
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      }
+   },
+   "components": {
+      "securitySchemes": {
+         "bearerToken": {
+            "type": "http",
+            "scheme": "bearer",
+            "description": "Set-scoped token `clts_<set>.<id>_<secret>` or user token `cltu_<id>_<secret>`."
+         }
+      },
+      "parameters": {
+         "set": {
+            "name": "set",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" }
+         },
+         "kid": {
+            "name": "kid",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+         }
+      },
+      "schemas": {
+         "Problem": {
+            "type": "object",
+            "required": ["type", "title", "status"],
+            "properties": {
+               "type": { "type": "string", "description": "urn:jwks:error:<code>" },
+               "title": { "type": "string" },
+               "status": { "type": "integer" },
+               "detail": { "type": "string" }
+            }
+         },
+         "PublicJwk": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+               "kty": { "type": "string" },
+               "kid": { "type": "string" },
+               "alg": { "type": "string" },
+               "use": { "type": "string" }
+            }
+         },
+         "KeyEntry": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["jwk", "createdAt"],
+            "properties": {
+               "jwk": { "$ref": "#/components/schemas/PublicJwk" },
+               "createdAt": { "type": "string" },
+               "createdBy": { "type": "string" },
+               "owner": { "type": "object" },
+               "ownerName": { "type": "string" },
+               "retireAt": { "type": "string" },
+               "retireReason": { "type": "string" },
+               "revokedAt": { "type": "string" },
+               "revokeReason": { "type": "string" },
+               "imported": { "type": "boolean" }
+            }
+         },
+         "ImportNotes": {
+            "type": "array",
+            "items": {
+               "type": "object",
+               "properties": {
+                  "kid": { "type": "string" },
+                  "reason": { "type": "string" }
+               }
+            }
+         },
+         "KeyMutation": {
+            "type": "object",
+            "required": ["setName", "key"],
+            "properties": {
+               "setName": { "type": "string" },
+               "key": { "$ref": "#/components/schemas/KeyEntry" }
+            }
+         }
+      },
+      "responses": {
+         "Unauthorized": {
+            "description": "bad-token: missing, malformed, or invalid credentials.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+         },
+         "Forbidden": {
+            "description": "forbidden or token-scope: caller may not act on this set.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+         },
+         "RateLimited": {
+            "description": "too-many-requests.",
+            "headers": {
+               "Retry-After": { "description": "Seconds to wait.", "schema": { "type": "integer" } }
+            },
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+         },
+         "UnsupportedMediaType": {
+            "description": "Every POST/PUT/DELETE must send content-type application/json, even with no body.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+         },
+         "StorageUnavailable": {
+            "description": "storage-unavailable.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+         },
+         "BadRequest": {
+            "description": "Validation failure; see Problem.type for the code.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+         },
+         "NotFound": {
+            "description": "unknown-set or unknown-key.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+         },
+         "Conflict": {
+            "description": "State conflict; see Problem.type for the code.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+         },
+         "KeyMutation": {
+            "description": "Updated key.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/KeyMutation" } } }
+         }
+      }
+   }
+}
