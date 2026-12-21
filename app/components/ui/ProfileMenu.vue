@@ -55,7 +55,8 @@ const
    trigger = ref<HTMLButtonElement>(),
    panel = ref<HTMLElement>(),
    panelId = useId(),
-   me = ref<MeResponse>(),
+   profile = useState<MeResponse>('admin-me'),
+   me = shallowRef<MeResponse>(),
    { t } = useMsg(),
    initials = computed(() => {
       const
@@ -80,11 +81,11 @@ const
 watch(open, isOpen => isOpen && nextTick(() =>
    panel.value?.querySelector<HTMLElement>('a[href], button, input:checked, [tabindex]:not([tabindex="-1"])')?.focus()))
 
-onMounted(async () => {
+onMounted(() => {
    document.addEventListener('click', onDocClick)
    document.addEventListener('keydown', onKey)
-   me.value = await adminFetch<MeResponse>('/api/admin/me').catch(() => undefined)
-   photoOk.value = await fetch(photoSrc).then(r => r.status === 200).catch(() => false)
+   me.value = profile.value
+   photoOk.value = true
 })
 onBeforeUnmount(() => {
    document.removeEventListener('click', onDocClick)

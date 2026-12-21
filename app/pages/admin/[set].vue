@@ -39,8 +39,10 @@
 <script setup lang="ts">
 const
    setName = String(useRouter().currentRoute.value.params.set),
-   setDetail = useSetDetail(setName),
-   { detail, exists, collision, error, refresh } = setDetail,
+   detail = ref<SetDetailResponse>(),
+   exists = ref(true),
+   collision = ref(false),
+   error = ref(''),
    description = ref(''),
    confirming = ref(false),
    retireTimer = ref<ReturnType<typeof setTimeout>>(),
@@ -48,9 +50,24 @@ const
    { t } = useMsg(),
    { toast } = useToast(),
    stay = () => (confirming.value = false, back.value?.focus()),
-   canManage = computed(() => detail.value?.canManage ?? false)
+   canManage = computed(() => detail.value?.canManage ?? false),
 
-provide<SetContext>('setDetail', { ...setDetail, setName, description, canManage })
+   refresh = async (background?: boolean) => {
+      error.value = ''
+      collision.value = false
+      try {
+         detail.value = await adminFetch<SetDetailResponse>(`/api/admin/sets/${setName}`, { background })
+         exists.value = true
+      } catch (e) {
+         const { message, cause } = e as Error
+         collision.value = cause === 'urn:jwks:error:name-collision'
+         if (cause !== 'urn:jwks:error:unknown-set') return void (error.value = message)
+         detail.value = { setName, description: '', keys: [], owner: null, admins: [], canManage: true }
+         exists.value = false
+      }
+   }
+
+provide<SetContext>('setDetail', { setName, detail, exists, collision, refresh, description, canManage })
 
 watch(() => !!detail.value && exists.value, loaded => loaded && (description.value = detail.value!.description), { flush: 'sync' })
 watch(detail, d => {

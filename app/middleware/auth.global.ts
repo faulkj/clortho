@@ -2,8 +2,8 @@ export default defineNuxtRouteMiddleware(async to => {
    if (!to.path.startsWith('/admin') || import.meta.server) return
    if (!useUserSession().loggedIn.value) return navigateTo('/auth/login', { external: true })
    try {
-      const sysadmin = useState<boolean>('sysadmin')
-      sysadmin.value = (await $fetch<MeResponse>('/api/admin/me')).sysadmin
+      const me = useState<MeResponse>('admin-me')
+      me.value = await $fetch<MeResponse>('/api/admin/me')
    } catch (error) {
       const status = (error as { statusCode?: number }).statusCode
       if (status === 401) return navigateTo('/auth/login', { external: true })

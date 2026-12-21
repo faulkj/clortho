@@ -32,7 +32,9 @@ const
    placeholder = computed(() => placeholderProp ?? t('name.placeholder')),
    label = computed(() => labelProp ?? t('name.label')),
    statusId = useId(),
-   { state, reason, target, available: ok } = useNameCheck(model, current),
+   state = ref<'idle' | 'checking' | 'available' | 'unavailable' | 'error'>('idle'),
+   reason = ref(''),
+   target = computed(() => model.value.trim().toLowerCase()),
    field = useTemplateRef<HTMLInputElement>('field'),
    ring = {
       idle: 'border-slate-300 focus:ring-indigo-500/50 dark:border-white/10',
@@ -49,6 +51,26 @@ const
       error: 'text-amber-600 dark:text-amber-400'
    }
 
-watch(ok, v => available.value = v, { immediate: true })
+watch(target, (value, _, cleanup) => {
+   reason.value = ''
+   if (!value || value === current) return state.value = 'idle'
+   state.value = 'checking'
+   let stale = false
+   const timer = setTimeout(async () => {
+      try {
+         const result = await adminFetch<{ available: boolean, reason?: string }>(
+            '/api/admin/names', { query: { name: value } })
+         if (stale) return
+         state.value = result.available ? 'available' : 'unavailable'
+         reason.value = result.reason ?? ''
+      } catch (e) {
+         if (stale) return
+         state.value = 'error'
+         reason.value = (e as Error).message
+      }
+   }, 350)
+   cleanup(() => (stale = true, clearTimeout(timer)))
+}, { immediate: true })
+watch(state, value => available.value = value === 'available', { immediate: true })
 onMounted(() => large && (field.value?.focus(), field.value?.select()))
 </script>

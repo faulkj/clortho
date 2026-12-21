@@ -1,37 +1,7 @@
 <template>
    <section class="space-y-8">
       <div class="-mb-6 after:block after:h-6">
-         <div class="sticky top-[56px] z-30 -mx-6 px-6 py-3 backdrop-blur-xl">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-               <div class="flex items-baseline gap-4">
-                  <h1 id="sets-heading" ref="heading" tabindex="-1" class="text-xl font-semibold tracking-tight">{{ t('setList.heading') }}</h1>
-                  <UiToggles v-model="filter" :label="t('setList.filterLabel')" :options="filters" />
-               </div>
-               <button
-                  :aria-expanded="creating" aria-controls="new-set-panel" :title="t('setList.newTitle')"
-                  class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-700 to-violet-700 px-4 py-2 text-sm
-                     text-white shadow-lg shadow-indigo-500/20 transition-all duration-200 hover:from-indigo-800 hover:to-violet-800"
-                  @click="creating = !creating">
-                  <Icon name="lucide:plus" aria-hidden="true" /> {{ t('setList.newSubmit') }}
-               </button>
-            </div>
-            <Transition name="slide-y">
-            <div v-if="creating" id="new-set-panel" class="grid" @keydown.esc="creating = false">
-               <div class="min-h-0 mt-3 rounded-lg border border-slate-200 p-4 dark:border-white/10">
-                  <form class="flex items-start gap-2" @submit.prevent="create">
-                     <UiNameInput v-model="newName" v-model:available="free" :placeholder="t('setList.newPlaceholder')" :label="t('rename.newName')" class="w-64" />
-                     <button
-                        :disabled="!free" :title="t(free ? 'setList.newTitle' : 'setList.newDisabledTitle')"
-                        class="rounded-xl bg-indigo-700 px-4 py-2 text-sm text-white transition-colors duration-200
-                           hover:bg-indigo-800 disabled:opacity-50">
-                        {{ t('setList.newSubmit') }}
-                     </button>
-                  </form>
-                  <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">{{ t('setList.newHint') }}</p>
-               </div>
-            </div>
-            </Transition>
-         </div>
+         <SetHeader v-model="filter" />
          <Transition name="fade">
          <p v-if="error" role="alert" class="mt-4 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
          </Transition>
@@ -58,24 +28,16 @@
 </template>
 
 <script setup lang="ts">
-import { useSetFilter } from '~/composables/useSetFilter'
-
 const
    sets = ref<SetSummary[]>([]),
    cursor = ref<string | null>(null),
    pending = ref(false),
    error = ref(''),
    announce = ref(''),
-   newName = ref(''),
-   free = ref(false),
-   heading = useTemplateRef<HTMLHeadingElement>('heading'),
    { t } = useMsg(),
-   filter = useSetFilter(),
-   creating = ref(false),
-   filters = computed((): ToggleOption[] => [
-      { value: 'mine', text: t('setList.mine'), title: t('setList.mineTitle') },
-      { value: 'all', text: t('setList.all'), title: t('setList.allTitle') }
-   ]),
+   me = useState<MeResponse>('admin-me'),
+   { session } = useUserSession(),
+   filter = ref('mine'),
    shown = computed(() =>
       (filter.value === 'mine' ? sets.value.filter(s => s.mine) : [...sets.value])
          .sort((a, b) => a.setName.localeCompare(b.setName))),
@@ -105,12 +67,25 @@ const
       error.value || (announce.value = t('setList.loaded', { count: sets.value.length - before }))
       if (cursor.value || error.value) return
       await nextTick()
-      const fresh = [...document.querySelectorAll<HTMLElement>('a[data-set]')]
-         .find(a => !seen.has(a.dataset.set ?? ''))
-      fresh ? fresh.focus() : heading.value?.focus()
-   },
+      const target = [...document.querySelectorAll<HTMLElement>('a[data-set]')]
+         .find(a => !seen.has(a.dataset.set ?? '')) ?? document.getElementById('sets-heading')
+      target?.focus()
+   }
 
-   create = () => free.value && navigateTo(`/admin/${newName.value.trim().toLowerCase()}`)
-
-onMounted(() => load())
+onMounted(() => {
+   const
+      expiresAt = session.value?.expiresAt,
+      key = 'clortho:set-filter'
+   filter.value = me.value?.sysadmin ? 'all' : 'mine'
+   load()
+   if (!expiresAt) return
+   try {
+      const saved = sessionStorage.getItem(key)
+      if (saved === `${expiresAt}:mine`) filter.value = 'mine'
+      if (saved === `${expiresAt}:all`) filter.value = 'all'
+   } catch { return }
+   watch(filter, value => {
+      try { sessionStorage.setItem(key, `${expiresAt}:${value}`) } catch {}
+   })
+})
 </script>
