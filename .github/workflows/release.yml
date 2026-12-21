@@ -59,5 +59,3 @@ jobs:
           npm version --no-git-tag-version "${GITHUB_REF_NAME#v}"
       - run: npm publish --provenance --access public
         working-directory: stage
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
