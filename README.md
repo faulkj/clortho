@@ -344,6 +344,10 @@ Every request gets an `x-request-id`. An incoming header matching
 `^[\w.:-]{1,64}$` is reused, otherwise a UUID is generated. The ID is echoed
 on the response and included in mutation audit logs.
 
+Failed sign-ins and bearer authentications emit a warning tagged
+`kind: 'auth'` with the request ID, path, method, and a reason code. Token
+secrets are never logged.
+
 Each emitted entry also fires the Nitro `clortho:log` hook; sink failures are
 swallowed. To ship entries elsewhere, add `server/plugins/log-sink.ts`:
 
