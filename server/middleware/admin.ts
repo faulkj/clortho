@@ -34,8 +34,16 @@ export default defineEventHandler(async event => {
 
    const isApi = path.startsWith('/api/admin')
    if (isApi) {
-      const auth = await findTokenPrincipal(event)
-      if (auth === null) return problem(event, 401, 'bad-token', msg('errors.badToken'))
+      const
+         authKey = 'bearer:' + (getRequestIP(event, { xForwardedFor: false }) ?? 'unknown'),
+         auth = await findTokenPrincipal(event)
+      if (auth === null) {
+         const wait = rateLimit(authKey, 20, 60_000)
+         return wait > 0
+            ? (setHeader(event, 'Retry-After', Math.ceil(wait / 1000)),
+               problem(event, 429, 'too-many-requests', msg('errors.tooMany')))
+            : problem(event, 401, 'bad-token', msg('errors.badToken'))
+      }
       if (auth) {
          const
             { principal, tokenScope, token } = auth,

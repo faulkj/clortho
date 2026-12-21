@@ -24,7 +24,8 @@ export const errors = {
    tokenScope: 'This API token cannot access this resource',
    policyDenied: 'Access denied by administrator policy',
    conflict: 'Set was modified concurrently; refresh and retry',
-   unknownOutcome: 'Request failed with unknown outcome'
+   unknownOutcome: 'Request failed with unknown outcome',
+   tooMany: 'Too many requests. Try again shortly.'
 }
 
 /** Authentication and sign-in error strings. */

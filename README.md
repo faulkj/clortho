@@ -331,6 +331,10 @@ of public keys. Deleting a set marks it with `deletedAt` instead of removing it.
 - **Cosmos collisions:** Two admins can both create the same name concurrently.
   Clortho disables the set (JWKS returns 409) and identifies each creator to
   the other. Either can rename or delete their copy to resolve the conflict.
+- **Rate limits:** Clortho allows 10 requests/min per IP on `/auth/*` and 20
+  failed bearer auths/min per IP on `/api/admin*`, then returns 429 with
+  `Retry-After`. Limits are in memory and per instance. When running multiple
+  instances, enforce rate limits at the ingress or load balancer instead.
 
 ### Logging
 
