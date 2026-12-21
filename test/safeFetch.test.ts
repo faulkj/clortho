@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isBlockedAddress } from '../server/utils/safeFetch'
+import { isBlockedAddress } from '~~/server/utils/safeFetch'
 
 describe('isBlockedAddress', () => {
    it.each(['127.0.0.1', '10.1.2.3', '169.254.169.254', '::1', '::ffff:10.0.0.1', 'fd00::1'])(

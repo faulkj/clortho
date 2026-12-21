@@ -4,8 +4,7 @@ import { identityKey } from './authPolicy'
 /** Separates cached photos across providers and issuers, including Microsoft tenants. */
 export const photoKey = (principal: Principal) => `photo:${createHash('sha256').update(identityKey(principal)).digest('hex')}`
 
-/** Accepts only fixed Graph or exact provider-owned avatar hosts. */
-export const photoURL = (provider: AuthProvider, picture: unknown) => {
+const photoURL = (provider: AuthProvider, picture: unknown) => {
    if (provider === 'microsoft') return 'https://graph.microsoft.com/v1.0/me/photos/96x96/$value'
    if (typeof picture !== 'string' || !['google', 'github'].includes(provider)) return
    try {
@@ -17,8 +16,7 @@ export const photoURL = (provider: AuthProvider, picture: unknown) => {
    } catch {}
 }
 
-/** Downloads bounded raster images without following redirects or forwarding arbitrary credentials. */
-export const downloadPhoto = async (provider: AuthProvider, picture: unknown, token: string) => {
+const downloadPhoto = async (provider: AuthProvider, picture: unknown, token: string) => {
    const url = photoURL(provider, picture)
    if (!url) return
    const

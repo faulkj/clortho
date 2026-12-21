@@ -1,6 +1,5 @@
-export const RESERVED_SET_NAMES = new Set(['admin', 'api', 'index'])
-
 const
+   RESERVED_SET_NAMES = new Set(['admin', 'api', 'index']),
    pattern = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/,
    reservedPrefixes = ['_', '.', 'nuxt']
 

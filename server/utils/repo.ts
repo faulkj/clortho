@@ -4,11 +4,9 @@ import { RepoError } from '../storage/errors'
 
 export { RepoError } from '../storage/errors'
 
-/** Maximum number of keys in a set. */
-export const MAX_KEYS_PER_SET = 100
-
-/** Exclusive upper bound for a serialized set document. */
-export const MAX_DOC_BYTES = 1024 * 1024
+const
+   MAX_KEYS_PER_SET = 100,
+   MAX_DOC_BYTES = 1024 * 1024
 
 /** Reads a set, returning undefined only when it is missing; throws 'duplicate' when a creation race left two. */
 export const readSet = async (setName: string): Promise<SetDoc | undefined> => {

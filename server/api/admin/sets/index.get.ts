@@ -11,7 +11,7 @@ export default defineEventHandler(async event => {
          })).toArray(),
          continuationToken: continuationToken ?? null
       }
-   } catch {
-      return problem(event, 503, 'storage-unavailable', msg('errors.storageUnavailable'))
+   } catch (e) {
+      return repoProblem(event, e)
    }
 })

@@ -1,7 +1,6 @@
 import type { H3Event } from 'h3'
 
-/** Who created a record: the first key's creator. */
-export const creatorOf = (doc: SetDoc) => doc.keys[0] ?? { createdBy: '', owner: 'unknown', createdAt: '' }
+const creatorOf = (doc: SetDoc) => doc.keys[0] ?? { createdBy: '', owner: 'unknown', createdAt: '' }
 
 /** Maps a storage failure to a problem response, naming the other party on a name collision. */
 export const repoProblem = (event: H3Event, e: unknown) => {

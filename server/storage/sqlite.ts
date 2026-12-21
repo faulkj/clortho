@@ -20,11 +20,6 @@ export const createSqliteStore = (path: string) => {
       );
       CREATE UNIQUE INDEX IF NOT EXISTS live_name ON set_docs (name) WHERE deleted = 0;
    `)
-   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sets'").get())
-      db.exec(`
-         INSERT OR IGNORE INTO set_docs (id, name, document, etag) SELECT name, name, document, etag FROM sets;
-         DROP TABLE sets;
-      `)
    const
       decode = (row: Record<string, unknown>): SetDoc => ({
          ...JSON.parse(String(row.document)), _etag: String(row.etag)

@@ -1,5 +1,5 @@
 import { ErrorResponse } from '@azure/cosmos'
-import { setContainer } from '../utils/cosmos'
+import { setContainer } from './client'
 import { RepoError } from './errors'
 
 /** Reads every live record with this name; more than one means a creation race. */

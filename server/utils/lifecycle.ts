@@ -12,8 +12,7 @@ export const lifecycleAt = (entry: KeyEntry, now: Date): KeyLifecycle =>
 export const isServedAt = (entry: KeyEntry, now: Date): boolean =>
    !entry.revokedAt && (!entry.retireAt || new Date(entry.retireAt) > now)
 
-/** Seconds until the nearest future retirement deadline among served keys, or undefined. */
-export const nearestDeadlineSeconds = (keys: KeyEntry[], now: Date): number | undefined => {
+const nearestDeadlineSeconds = (keys: KeyEntry[], now: Date): number | undefined => {
    const deadlines = keys
       .filter(k => isServedAt(k, now) && k.retireAt)
       .map(k => Math.floor((new Date(k.retireAt!).getTime() - now.getTime()) / 1000))
