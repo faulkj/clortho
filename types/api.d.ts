@@ -1,5 +1,5 @@
 declare global {
-   type SetSummary = { setName: string, description: string, keyCount: number, collision: boolean }
+   type SetSummary = { setName: string, description: string, keyCount: number, collision: boolean, mine: boolean }
 
    type SetListResponse = { sets: SetSummary[], continuationToken: string | null }
 

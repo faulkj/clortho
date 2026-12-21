@@ -7,7 +7,8 @@ export default defineEventHandler(async event => {
             setName: s!.setName,
             description: s!.description ?? '',
             keyCount: s!.keys.length,
-            collision: rest.length > 0
+            collision: rest.length > 0,
+            mine: canManageSet(event.context.principal!, s!)
          })).toArray(),
          continuationToken: continuationToken ?? null
       }

@@ -4,7 +4,6 @@ export const setList = {
    empty: 'No sets yet. Name one below; it is created when you generate its first key.',
    loadMore: 'Load more',
    loaded: 'Loaded {count} more sets',
-   newHeading: 'New set',
    newPlaceholder: 'new-set-name',
    newSubmit: 'New set',
    newTitle: 'Open the new set',
@@ -13,7 +12,13 @@ export const setList = {
    openTitle: 'Open {name}',
    collision: 'disabled: name collision',
    keyCountOne: '1 key',
-   keyCountMany: '{count} keys'
+   keyCountMany: '{count} keys',
+   filterLabel: 'Filter sets',
+   mine: 'Mine',
+   mineTitle: 'Show only sets you manage',
+   all: 'All',
+   allTitle: 'Show all sets',
+   mineEmpty: 'None of these sets are yours. Switch to All to browse every set.'
 }
 
 /** Set detail page strings. */
