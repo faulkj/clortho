@@ -34,15 +34,17 @@ export const findTokenPrincipal = async (event: H3Event): Promise<TokenAuth | nu
    const bearer = /^Bearer\s+(\S+)$/i.exec(getHeader(event, 'authorization') ?? '')?.[1]
    if (!bearer) return undefined
    const parsed = parseToken(bearer)
-   if (!parsed) return null
+   if (!parsed) return (authFail(event, 'token-malformed', { bearer: bearer.slice(0, 12) }), null)
    const
       docName = parsed.kind === 'set' ? parsed.set! : USER_TOKENS_DOC,
       doc = await readSet(docName).catch(() => undefined),
       token = doc?.tokens?.find(t => t.id === parsed.id)
-   if (!doc || !token || !matches(token.hash, hashSecret(parsed.secret))) return null
-   if (token.expiresAt && Date.parse(token.expiresAt) <= Date.now()) return null
+   if (!doc || !token || !matches(token.hash, hashSecret(parsed.secret)))
+      return (authFail(event, 'token-unknown', { tokenId: parsed.id, doc: docName }), null)
+   if (token.expiresAt && Date.parse(token.expiresAt) <= Date.now())
+      return (authFail(event, 'token-expired', { tokenId: parsed.id, doc: docName }), null)
    const principal = parsed.kind === 'set' ? setPrincipal(parsed.set!, token) : token.principal
-   if (!principal) return null
+   if (!principal) return (authFail(event, 'token-no-principal', { tokenId: parsed.id }), null)
    touch(doc, token.id)
    return {
       principal,

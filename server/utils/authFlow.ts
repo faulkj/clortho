@@ -16,7 +16,7 @@ export const runAuth = async (event: RequestEvent, provider: AuthProvider, run: 
       { code } = getQuery(event)
    if (!policy.emails.length && !policy.domains.length && !policy.groups.length &&
       !sys.emails.length && !sys.groups.length)
-      throw createError({ statusCode: 403, statusMessage: msg('auth.noAdmins') })
+      throw (authFail(event, 'no-admins', { provider }), createError({ statusCode: 403, statusMessage: msg('auth.noAdmins') }))
    try {
       if (code && (typeof code !== 'string' || !getCookie(event, 'nuxt-auth-state') ||
          (['microsoft', 'oidc', 'okta'].includes(provider) && !getCookie(event, 'nuxt-auth-pkce')) ||
@@ -25,6 +25,7 @@ export const runAuth = async (event: RequestEvent, provider: AuthProvider, run: 
    } catch (error) {
       await clearUserSession(event)
       const denied = error instanceof Error && 'statusCode' in error && error.statusCode === 403
+      denied || authFail(event, 'callback-failed', { provider, error: String(error) })
       throw createError({ statusCode: denied ? 403 : 401, statusMessage: msg(denied ? 'auth.accessDenied' : 'auth.signInFailed') })
    }
 }
@@ -40,7 +41,9 @@ export const finishAuth = async (
       principal.email = await githubEmail(token)
       principal.emailVerified = Boolean(principal.email)
    }
-   if (!isAdmin(principal)) throw createError({ statusCode: 403, statusMessage: msg('auth.accessDenied') })
+   if (!isAdmin(principal))
+      throw (authFail(event, 'access-denied', { email: principal.email ?? principal.name }),
+         createError({ statusCode: 403, statusMessage: msg('auth.accessDenied') }))
    const session = {
       user: principal, authVersion: 2, authConfig: authConfigKey(config), expiresAt: Date.now() + 8 * 60 * 60 * 1000,
       lastSeen: Date.now()

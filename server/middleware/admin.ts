@@ -20,7 +20,8 @@ export default defineEventHandler(async event => {
       setHeader(event, 'cache-control', 'no-store')
       if (['GET', 'HEAD'].includes(event.method)) return
       if (getHeader(event, 'origin') !== authOrigin(url))
-         return problem(event, 403, 'bad-origin', msg('errors.badOrigin'))
+         return (authFail(event, 'bad-origin', { origin: getHeader(event, 'origin') ?? null }),
+            problem(event, 403, 'bad-origin', msg('errors.badOrigin')))
       if (!isJson(event)) return problem(event, 415, 'bad-content-type', msg('errors.jsonRequired'))
       return
    }
@@ -37,9 +38,10 @@ export default defineEventHandler(async event => {
       if (auth === null) {
          const wait = rateLimit(authKey, 20, 60_000)
          return wait > 0
-            ? (setHeader(event, 'Retry-After', Math.ceil(wait / 1000)),
+            ? (authFail(event, 'rate-limited', { ip: authKey }),
+               setHeader(event, 'Retry-After', Math.ceil(wait / 1000)),
                problem(event, 429, 'too-many-requests', msg('errors.tooMany')))
-            : problem(event, 401, 'bad-token', msg('errors.badToken'))
+            : (authFail(event, 'bad-token'), problem(event, 401, 'bad-token', msg('errors.badToken')))
       }
       if (auth) {
          const
@@ -62,22 +64,26 @@ export default defineEventHandler(async event => {
       now = Date.now()
    if (!user)
       return isApi
-         ? problem(event, 401, 'unauthorized', msg('errors.unauthorized'))
+         ? (authFail(event, 'unauthorized'), problem(event, 401, 'unauthorized', msg('errors.unauthorized')))
          : sendRedirect(event, '/auth/login')
    if (idleExpired(session.lastSeen, now, idleMinutes())) {
+      authFail(event, 'session-idle', { email: user.email })
       await clearUserSession(event)
       return isApi
          ? problem(event, 401, 'session-idle', msg('errors.sessionIdle'))
          : sendRedirect(event, '/auth/login')
    }
-   if (!isAdmin(user)) return problem(event, 403, 'forbidden', msg('errors.policyDenied'))
+   if (!isAdmin(user))
+      return (authFail(event, 'forbidden', { email: user.email }),
+         problem(event, 403, 'forbidden', msg('errors.policyDenied')))
    await touchSession(event, config, session, now)
    event.context.principal = user
 
    if (!isApi || !MUTATING.has(event.method)) return
 
    if (getHeader(event, 'origin') !== authOrigin(url))
-      return problem(event, 403, 'bad-origin', msg('errors.badOrigin'))
+      return (authFail(event, 'bad-origin', { origin: getHeader(event, 'origin') ?? null }),
+         problem(event, 403, 'bad-origin', msg('errors.badOrigin')))
 
    if (!isJson(event)) return problem(event, 415, 'bad-content-type', msg('errors.jsonRequired'))
 })
