@@ -58,6 +58,8 @@
 </template>
 
 <script setup lang="ts">
+import { useSetFilter } from '~/composables/useSetFilter'
+
 const
    sets = ref<SetSummary[]>([]),
    cursor = ref<string | null>(null),
@@ -68,7 +70,7 @@ const
    free = ref(false),
    heading = useTemplateRef<HTMLHeadingElement>('heading'),
    { t } = useMsg(),
-   filter = ref('mine'),
+   filter = useSetFilter(),
    creating = ref(false),
    filters = computed((): ToggleOption[] => [
       { value: 'mine', text: t('setList.mine'), title: t('setList.mineTitle') },
@@ -110,8 +112,5 @@ const
 
    create = () => free.value && navigateTo(`/admin/${newName.value.trim().toLowerCase()}`)
 
-onMounted(() => (
-   load(),
-   adminFetch<MeResponse>('/api/admin/me').then(me => me.sysadmin && (filter.value = 'all')).catch(() => undefined)
-))
+onMounted(() => load())
 </script>
