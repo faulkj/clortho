@@ -1,7 +1,7 @@
 # Clortho (The Keymaster)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/faulkj/clortho/ci.yml?branch=main&label=CI)](https://github.com/faulkj/clortho/actions/workflows/ci.yml)
-[![Node.js >=26](https://img.shields.io/badge/Node.js-%3E%3D26-5FA04E?logo=nodedotjs&logoColor=white)](package.json)
+[![Node.js 24+][node-badge]](package.json)
 [![Nuxt 4.7.1](https://img.shields.io/badge/Nuxt-4.7.1-00DC82?logo=nuxt&logoColor=white)](package.json)
 [![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](package.json)
 [![License: Kopimi](https://img.shields.io/badge/License-Kopimi-blue)](LICENSE.md)
@@ -23,7 +23,10 @@ and never persisted.
 
 ## Quick start
 
-Use **Node.js 26 or newer**. The defaults are Microsoft Entra ID and SQLite.
+[node-badge]: https://img.shields.io/badge/Node.js-24%2B-5FA04E
+
+Use **Node.js 24 or newer**. The defaults are
+Microsoft Entra ID and SQLite.
 
 ```sh
 npm install
@@ -270,7 +273,7 @@ docker run ghcr.io/faulkj/clortho
 Both are published from git tags by the
 [release workflow](.github/workflows/release.yml).
 
-Or check, build, and start from source with Node 26:
+Or check, build, and start from source with a supported Node.js version:
 
 ```sh
 npm ci

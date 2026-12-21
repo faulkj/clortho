@@ -21,7 +21,7 @@
       "url": "https://github.com/faulkj/clortho/issues"
    },
    "engines": {
-      "node": ">=26"
+      "node": ">=24"
    },
    "bin": {
       "clortho": "bin/clortho.mjs"
