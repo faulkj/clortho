@@ -25,8 +25,8 @@ and never persisted.
 
 [node-badge]: https://img.shields.io/badge/Node.js-24%2B-5FA04E
 
-Use **Node.js 24 or newer**. The defaults are
-Microsoft Entra ID and SQLite.
+To run from source, use **Node.js 24 or newer**. The defaults are Microsoft
+Entra ID and SQLite. For npm or Docker, see [Deployment](#deployment).
 
 ```sh
 npm install
@@ -263,17 +263,27 @@ with partition key `/id`. In Azure, provision both via IaC before first start.
 
 ## Deployment
 
-Prebuilt releases install without the repo:
+The [release workflow](.github/workflows/release.yml) publishes an npm package
+and a [Docker image](#docker). Neither requires a source checkout.
+
+Before starting Clortho, configure your [sign-in provider](#auth), set at
+least one [access allowlist](#access), and set `NUXT_APP_SECRET` to a stable
+secret of at least 32 characters.
+
+### npm
+
+Install with Node.js 24 or newer. Set the required variables and
+`NODE_ENV=production` in your shell or service manager before running
+`clortho`. The command does not load `.env` automatically.
 
 ```sh
-npm i -g clortho-jwks   # then run: clortho
-docker run ghcr.io/faulkj/clortho
+npm i -g clortho-jwks
+clortho
 ```
 
-Both are published from git tags by the
-[release workflow](.github/workflows/release.yml).
+### From source
 
-Or check, build, and start from source with a supported Node.js version:
+The built server reads the same process environment as the npm command.
 
 ```sh
 npm ci
@@ -294,8 +304,8 @@ after installation and stops after the build.
 
 ### Docker
 
-Set the required [authentication settings](#configuration) in `.env` before
-starting the container. Docker loads them at runtime.
+Put the required [settings](#configuration) in `.env`. Docker loads the file
+at startup. The image sets `NODE_ENV=production`.
 
 ```sh
 docker run --rm --env-file .env -p 127.0.0.1:3000:3000 \
