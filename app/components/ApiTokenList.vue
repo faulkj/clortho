@@ -15,7 +15,18 @@
             <td class="py-2 pr-3 font-medium">{{ tok.name }}</td>
             <td class="py-2 pr-3">{{ day(tok.createdAt) }}</td>
             <td class="py-2 pr-3">{{ day(tok.lastUsedAt) }}</td>
-            <td class="py-2 pr-3">{{ day(tok.expiresAt) }}</td>
+            <td class="py-2 pr-3">
+               <span
+                  v-if="daysLeft(tok.expiresAt) !== undefined && daysLeft(tok.expiresAt)! <= 7"
+                  class="rounded-full px-2 py-0.5 text-xs ring-1"
+                  :class="daysLeft(tok.expiresAt)! < 0
+                     ? 'bg-rose-500/10 text-rose-600 ring-rose-500/30 dark:text-rose-400'
+                     : 'bg-amber-500/10 text-amber-600 ring-amber-500/30 dark:text-amber-400'"
+                  :title="day(tok.expiresAt)">
+                  {{ expiryLabel(daysLeft(tok.expiresAt)!) }}
+               </span>
+               <template v-else>{{ day(tok.expiresAt) }}</template>
+            </td>
             <td class="py-2 text-right">
                <button
                   type="button"
@@ -44,6 +55,16 @@ const
    { t } = useMsg(),
 
    day = (iso?: string) => iso ? new Date(iso).toLocaleDateString() : t('tokens.never'),
+
+   daysLeft = (iso?: string) =>
+      iso ? Math.floor((Date.parse(iso) - Date.now()) / 86_400_000) : undefined,
+
+   expiryLabel = (days: number) =>
+      days < 0
+         ? t('tokens.expired')
+         : days === 0
+            ? t('tokens.expiresToday')
+            : t('tokens.expiresSoon', { days }),
 
    click = (id: string) => armed.value === id
       ? (armed.value = '', emit('revoke', id))
