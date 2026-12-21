@@ -1,8 +1,8 @@
 <template>
    <div class="rounded-2xl border border-slate-200 bg-white/70 p-4 backdrop-blur dark:border-white/10 dark:bg-slate-900/60">
       <div class="space-y-2">
-         <CopyUrl :label="t('jwks.jwksLabel')" :url="`${issuer}/.well-known/jwks.json`" />
-         <CopyUrl :label="t('jwks.discoveryLabel')" :url="`${issuer}/.well-known/openid-configuration`" />
+         <UiCopyUrl :label="t('jwks.jwksLabel')" :url="`${issuer}/.well-known/jwks.json`" />
+         <UiCopyUrl :label="t('jwks.discoveryLabel')" :url="`${issuer}/.well-known/openid-configuration`" />
       </div>
       <details class="group mt-3" @toggle="onToggle">
          <summary class="cursor-pointer select-none text-sm text-slate-600 marker:text-slate-400 dark:text-slate-300">
@@ -11,7 +11,7 @@
          </summary>
          <Transition name="fade" mode="out-in">
          <p v-if="error" role="alert" class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
-         <JsonBlock v-else-if="json" :code="json" class="mt-2 max-h-96 overflow-y-auto" />
+         <UiJsonBlock v-else-if="json" :code="json" class="mt-2 max-h-96 overflow-y-auto" />
          <p v-else role="status" class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ t('common.loading') }}</p>
          </Transition>
       </details>

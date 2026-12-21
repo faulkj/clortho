@@ -16,7 +16,7 @@
                   {{ brand.name }}
                </span>
             </NuxtLink>
-            <ProfileMenu />
+            <UiProfileMenu />
          </nav>
       </header>
       <main id="main" tabindex="-1" class="mx-auto max-w-5xl px-6 py-6">
@@ -25,7 +25,7 @@
       <footer class="mx-auto max-w-5xl px-6 py-8 text-xs text-slate-500 dark:text-slate-400">
          {{ brand.tagline }}
       </footer>
-      <Toaster />
+      <UiToaster />
    </div>
 </template>
 

@@ -1,5 +1,5 @@
 <template>
-   <ActivityLog v-if="ready" :set-name="setName" />
+   <SetActivity v-if="ready" :set-name="setName" />
 </template>
 
 <script setup lang="ts">

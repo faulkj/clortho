@@ -1,6 +1,6 @@
 <template>
    <div>
-      <KeysHeader v-model:show-inactive="showInactive" :inactive-count="inactiveCount" />
+      <KeyHeader v-model:show-inactive="showInactive" :inactive-count="inactiveCount" />
       <TransitionGroup
          name="list" tag="ul" aria-labelledby="keys-heading"
          class="relative mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-white/10 dark:border-white/10">
@@ -12,8 +12,8 @@
          </li>
       </TransitionGroup>
 
-      <RenameSet v-if="collision" :set-name="setName" class="mt-10" />
-      <DeleteSet v-if="collision" :set-name="setName" collision class="mt-6" />
+      <SetRename v-if="collision" :set-name="setName" class="mt-10" />
+      <SetDelete v-if="collision" :set-name="setName" collision class="mt-6" />
    </div>
 </template>
 

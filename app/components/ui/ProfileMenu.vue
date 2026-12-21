@@ -28,7 +28,7 @@
                   <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ me?.email ?? me?.id ?? '' }}</span>
                </span>
             </div>
-            <div class="px-3 pb-2"><ThemeSlider /></div>
+            <div class="px-3 pb-2"><UiThemeSlider /></div>
             <div class="my-1 border-t border-slate-200 dark:border-white/10" />
             <NuxtLink
                to="/admin/tokens"

@@ -14,7 +14,7 @@
       </div>
       <Transition name="slide-y" @after-enter="emailInput?.focus()">
       <div v-if="editing" class="grid" @keydown.esc="close"><div class="min-h-0 space-y-2 pt-2">
-         <AdminChips v-if="draft.length" ref="chips" :items="draft" :label="label" @remove="remove" />
+         <SetChips v-if="draft.length" ref="chips" :items="draft" :label="label" @remove="remove" />
          <div class="flex flex-wrap items-center gap-2">
             <input
                ref="emailInput" v-model="email" type="email" :placeholder="t('members.emailPlaceholder')" :list="listId" :aria-label="t('members.emailAria')" :aria-describedby="error ? `${listId}-err` : undefined"

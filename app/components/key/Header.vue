@@ -39,15 +39,15 @@
       <Transition name="slide-y" mode="out-in">
       <div v-if="panel && canAdd" :id="panelId" :key="panel" class="grid">
          <div class="min-h-0 mt-3 rounded-lg border border-slate-200 p-4 dark:border-white/10">
-            <GenerateKey
+            <KeyGenerate
                v-if="panel === 'generate'" :set-name="setName" :description="exists ? undefined : description"
                @done="generated" @cancel="close" />
-            <ImportKeys v-else :set-name="setName" @done="refresh()" @cancel="close" />
+            <KeyImport v-else :set-name="setName" @done="refresh()" @cancel="close" />
          </div>
       </div>
       </Transition>
       <Transition name="pop">
-      <PrivateReveal v-if="reveal" :result="reveal" class="mt-3" @dismiss="reveal = undefined" />
+      <KeyReveal v-if="reveal" :result="reveal" class="mt-3" @dismiss="reveal = undefined" />
       </Transition>
    </div>
 </template>

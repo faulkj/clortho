@@ -25,7 +25,7 @@
          {{ t('setPage.newHint') }}
       </p>
       </Transition>
-      <PublicJwks v-if="exists && !collision" :set-name="setName" :version="detail" class="mt-5" />
+      <SetJwks v-if="exists && !collision" :set-name="setName" :version="detail" class="mt-5" />
       <Transition name="fade">
       <p v-if="error" role="alert" class="mt-4 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
       </Transition>

@@ -1,6 +1,6 @@
 <template>
    <form class="flex flex-wrap items-start gap-3" :aria-label="t('rename.label')" @submit.prevent="run">
-      <NameInput
+      <UiNameInput
          v-model="to" v-model:available="free" :current="setName" :label="t('rename.newName')"
          :hint="t('rename.hint')" class="w-72" />
       <button

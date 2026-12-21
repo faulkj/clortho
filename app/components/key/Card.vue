@@ -37,8 +37,8 @@
          </div>
          <Transition name="fade">
          <div v-if="live && canManage" class="flex shrink-0 gap-2">
-            <RetireDialog :set-name="setName" :kid="k.jwk.kid" :retire-at="k.retireAt" @done="$emit('done')" />
-            <RevokeButton :set-name="setName" :kid="k.jwk.kid" @done="$emit('done')" />
+            <KeyRetire :set-name="setName" :kid="k.jwk.kid" :retire-at="k.retireAt" @done="$emit('done')" />
+            <KeyRevoke :set-name="setName" :kid="k.jwk.kid" @done="$emit('done')" />
          </div>
          </Transition>
       </div>

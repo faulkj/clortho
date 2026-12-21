@@ -29,7 +29,7 @@
             dark:border-white/10 dark:bg-slate-900/60">
          <h2 class="font-semibold tracking-tight">{{ t('setList.newHeading') }}</h2>
          <form class="mt-3 flex items-start gap-2" @submit.prevent="create">
-            <NameInput v-model="newName" v-model:available="free" :placeholder="t('setList.newPlaceholder')" :label="t('rename.newName')" class="w-64" />
+            <UiNameInput v-model="newName" v-model:available="free" :placeholder="t('setList.newPlaceholder')" :label="t('rename.newName')" class="w-64" />
             <button
                :disabled="!free" :title="t(free ? 'setList.newTitle' : 'setList.newDisabledTitle')"
                class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-700 to-violet-700 px-4 py-2 text-sm
