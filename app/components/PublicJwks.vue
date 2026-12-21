@@ -9,9 +9,11 @@
             {{ t('jwks.published') }}
             <span v-if="count !== undefined" class="text-slate-400">{{ t(count === 1 ? 'jwks.countOne' : 'jwks.countMany', { count }) }}</span>
          </summary>
+         <Transition name="fade" mode="out-in">
          <p v-if="error" role="alert" class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
          <JsonBlock v-else-if="json" :code="json" class="mt-2 max-h-96 overflow-y-auto" />
          <p v-else role="status" class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ t('common.loading') }}</p>
+         </Transition>
       </details>
    </div>
 </template>

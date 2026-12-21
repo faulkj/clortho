@@ -1,5 +1,5 @@
 <template>
-   <nav :aria-label="t('setPage.tabsLabel')" class="mt-8 flex gap-1 border-b border-slate-200 dark:border-white/10">
+   <nav :aria-label="t('setPage.tabsLabel')" class="mt-8 flex gap-1 border-b border-slate-200 dark:border-white/10 mb-3">
       <NuxtLink
          v-for="tab in tabs" :key="tab.to" :to="tab.to" :aria-current="route.path === tab.to ? 'page' : undefined"
          class="-mb-px border-b-2 px-3 py-2 text-sm transition-colors duration-200"

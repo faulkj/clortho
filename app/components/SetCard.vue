@@ -1,7 +1,7 @@
 <template>
    <NuxtLink
       :to="`/admin/${set.setName}`" :title="t('setList.openTitle', { name: set.setName })"
-      class="block rounded-2xl border border-slate-200 bg-white/70 p-4 backdrop-blur transition-all duration-200
+      class="block h-full rounded-2xl border border-slate-200 bg-white/70 p-4 backdrop-blur transition-all duration-200
          hover:-translate-y-0.5 hover:ring-1 hover:ring-indigo-500/40 dark:border-white/10 dark:bg-slate-900/60">
       <div class="flex items-center gap-2">
          <p class="truncate font-semibold tracking-tight">{{ set.setName }}</p>

@@ -2,8 +2,10 @@
    <section class="space-y-8">
       <div>
          <h1 id="sets-heading" ref="heading" tabindex="-1" class="text-xl font-semibold tracking-tight">{{ t('setList.heading') }}</h1>
+         <Transition name="fade">
          <p v-if="error" role="alert" class="mt-4 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
-         <TransitionGroup v-else name="list" tag="ul" class="relative mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+         </Transition>
+         <TransitionGroup v-if="!error" name="list" tag="ul" class="relative mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <li v-for="s in sorted" :key="s.setName">
                <SetCard :set="s" :data-set="s.setName" />
             </li>

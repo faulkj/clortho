@@ -1,8 +1,10 @@
 <template>
    <div class="space-y-4">
       <ApiTokenForm :endpoint :max-days @created="created" />
+      <Transition name="fade" mode="out-in">
       <p v-if="error" role="alert" class="text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
       <ApiTokenList v-else :tokens @revoke="revoke" />
+      </Transition>
    </div>
 </template>
 

@@ -33,7 +33,9 @@
             :title="t('owner.keepTitle')" @click="editing = false">{{ t('common.cancel') }}</button>
       </span>
       </Transition>
+      <Transition name="fade">
       <span v-if="error" :id="errorId" role="alert" class="text-xs text-rose-600 dark:text-rose-400">{{ error }}</span>
+      </Transition>
    </span>
 </template>
 

@@ -6,10 +6,7 @@ const
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "frame-ancestors 'none'",
-      ...import.meta.dev
-         ? ["connect-src 'self' ws: wss: http://localhost:* http://127.0.0.1:*", "img-src 'self' data:"]
-         : []
+      "frame-ancestors 'none'"
    ].join('; '),
 
    isJson = (event: H3Event) =>
@@ -29,7 +26,7 @@ export default defineEventHandler(async event => {
    }
    setHeader(event, 'cache-control', 'no-store')
    setHeader(event, 'x-frame-options', 'DENY')
-   setHeader(event, 'content-security-policy', CSP)
+   import.meta.dev || setHeader(event, 'content-security-policy', CSP)
    setHeader(event, 'strict-transport-security', 'max-age=31536000')
 
    const isApi = path.startsWith('/api/admin')

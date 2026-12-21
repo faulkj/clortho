@@ -12,7 +12,9 @@
             {{ t('reveal.dismiss') }}
          </button>
       </div>
+      <Transition name="fade">
       <p v-if="copied" role="status" class="mt-2 text-sm text-emerald-600 dark:text-emerald-400">{{ t('reveal.copied') }}</p>
+      </Transition>
       <JsonBlock class="mt-3" :code="privateJwkJson" />
    </div>
 </template>

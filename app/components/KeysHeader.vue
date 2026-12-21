@@ -37,13 +37,13 @@
          </div>
       </div>
       <Transition name="slide-y" mode="out-in">
-      <div
-         v-if="panel && canAdd" :id="panelId" :key="panel"
-         class="mt-3 rounded-lg border border-slate-200 p-4 dark:border-white/10">
-         <GenerateKey
-            v-if="panel === 'generate'" :set-name="setName" :description="exists ? undefined : description"
-            @done="generated" @cancel="close" />
-         <ImportKeys v-else :set-name="setName" @done="refresh()" @cancel="close" />
+      <div v-if="panel && canAdd" :id="panelId" :key="panel" class="grid">
+         <div class="min-h-0 mt-3 rounded-lg border border-slate-200 p-4 dark:border-white/10">
+            <GenerateKey
+               v-if="panel === 'generate'" :set-name="setName" :description="exists ? undefined : description"
+               @done="generated" @cancel="close" />
+            <ImportKeys v-else :set-name="setName" @done="refresh()" @cancel="close" />
+         </div>
       </div>
       </Transition>
       <Transition name="pop">

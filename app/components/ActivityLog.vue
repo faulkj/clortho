@@ -1,9 +1,10 @@
 <template>
    <div class="text-sm">
+      <Transition name="fade" mode="out-in">
       <p v-if="loading" role="status" class="text-slate-500 dark:text-slate-400">{{ t('activity.loading') }}</p>
       <p v-else-if="error" role="alert" class="text-rose-600 dark:text-rose-400">{{ error }}</p>
       <p v-else-if="!entries.length" class="text-slate-500 dark:text-slate-400">{{ t('activity.empty') }}</p>
-      <template v-else>
+      <div v-else>
          <ol class="space-y-1.5" :aria-label="t('activity.listLabel')">
             <li
                v-for="(e, i) in shown" :key="`${e.at}:${i}`"
@@ -24,7 +25,8 @@
             @click="all = !all">
             {{ t(all ? 'activity.showLess' : 'activity.showAll', { count: entries.length }) }}
          </button>
-      </template>
+      </div>
+      </Transition>
    </div>
 </template>
 

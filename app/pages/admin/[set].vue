@@ -20,15 +20,19 @@
       <SetDescription
          v-if="detail" :key="String(exists)" v-model="description" :set-name="setName" :exists="exists"
          :editable="!exists || canManage" class="mt-3" />
+      <Transition name="fade">
       <p v-if="!exists" class="mt-2 text-xs text-slate-500 dark:text-slate-400">
          {{ t('setPage.newHint') }}
       </p>
+      </Transition>
       <PublicJwks v-if="exists && !collision" :set-name="setName" :version="detail" class="mt-5" />
       <Transition name="fade">
       <p v-if="error" role="alert" class="mt-4 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
       </Transition>
-      <SetTabs :set-name="setName" :full="exists && !collision && canManage" />
-      <NuxtPage />
+      <article id="set-tabs">
+         <SetTabs :set-name="setName" :full="exists && !collision && canManage" />
+         <NuxtPage />
+      </article>
    </section>
 </template>
 

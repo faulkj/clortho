@@ -31,6 +31,11 @@
 </template>
 
 <script setup lang="ts">
+definePageMeta({
+   scrollToTop: (to, from) => to.params.set !== from.params.set,
+   pageTransition: { name: 'fade', mode: 'out-in' }
+})
+
 const
    { setName, detail, exists, collision, canManage, refresh } = inject<SetContext>('setDetail')!,
    { t } = useMsg(),

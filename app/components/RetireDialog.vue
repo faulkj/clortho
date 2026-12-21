@@ -28,7 +28,9 @@
          </label>
          <p v-if="preview" aria-live="polite" class="mt-2 text-xs text-amber-600 dark:text-amber-400">{{ preview }}</p>
          <p v-else :id="hintId" class="mt-2 text-xs text-slate-500 dark:text-slate-400">{{ t('retire.pickFuture') }}</p>
+         <Transition name="fade">
          <p v-if="error" :id="errorId" role="alert" class="mt-2 text-xs text-rose-600 dark:text-rose-400">{{ error }}</p>
+         </Transition>
          <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">{{ t('retire.checklist') }}</p>
          <div class="mt-3 flex items-center gap-2">
             <button

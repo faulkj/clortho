@@ -23,7 +23,9 @@
             {{ t('tokens.create') }}
          </button>
       </form>
+      <Transition name="fade">
       <p v-if="error" role="alert" class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ error }}</p>
+      </Transition>
       <Transition name="fade">
       <div
          v-if="secret" role="status"

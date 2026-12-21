@@ -33,7 +33,9 @@
                   hover:bg-slate-100 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
                :title="t('members.addTitle')" @click="add">{{ t('members.add') }}</button>
          </div>
+         <Transition name="fade">
          <p v-if="error" :id="`${listId}-err`" role="alert" class="text-xs text-rose-600 dark:text-rose-400">{{ error }}</p>
+         </Transition>
          <div class="flex gap-2">
             <button
                :disabled="busy"
