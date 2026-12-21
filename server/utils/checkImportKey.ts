@@ -17,7 +17,7 @@ export const checkImportKey = async (raw: unknown)
       return { ok: false, kid: given, reason: msg('import.unknownKty', { kty: String(key.kty) }) }
    let bits: number | undefined
    try {
-      bits = createPublicKey({ key: key as JsonWebKey, format: 'jwk' })
+      bits = createPublicKey({ key, format: 'jwk' })
          .asymmetricKeyDetails?.modulusLength
       matches && await importJWK({ ...key, alg }, alg)
    } catch {
